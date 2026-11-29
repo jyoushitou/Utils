@@ -8,7 +8,7 @@
 - **文件与日志**：追加、覆写写文件，日志目录自动检查与创建
 - **时间工具**：当前时间戳、时间差计算、格式化时间与日期字符串
 - **优雅退出**：跨平台（Windows 控制台事件 / POSIX 信号）统一退出流程，支持注册停止回调
-- **服务寻址**：`Message.h` 定义全局 `ServiceID` 枚举与名称转换
+- **服务寻址**：`Message.h` 定义全局 `ServiceID` 枚举与名称转换；**编号支持从 `service.txt` 读取，不在代码里写死**
 - **构建友好**：CMake 一键切换静态库 / 动态库，自动生成导出宏头文件，支持 `install` + `find_package`
 - **开箱即用**：构建的同时自动把「公开头文件 + 生成的导出宏头」复制到库产物同级 `include/`，免安装即可直接引用
 
@@ -25,6 +25,7 @@ Utils/
 ├─ tests/                      # 单元测试（CTest）
 │  ├─ CMakeLists.txt
 │  └─ main.cpp
+├─ service.txt                # 微服务编号配置示例（放到 exe 旁边即可生效）
 ├─ ports/                      # vcpkg 端口（上位工程 find_package 用）
 │  └─ utils/
 │     ├─ vcpkg.json            # 端口清单：包名 utils、版本、依赖
@@ -283,6 +284,64 @@ cmake --build build --config Release
 | `DEBUG_POSTFIX` 置空，Debug / Release 产物同名 | vcpkg 按「同名」打包两种配置，加 `d` 后缀会导致包校验失败；两者由各自目录区分，不会混淆     |
 | `init()` 打印库版本号（`UTILS_VERSION` 宏）  | 一眼确认上位工程链接到的到底是哪一版，排查“包没更新”时非常有用                             |
 
+## 微服务编号：从 service.txt 读取（不再写死）
+
+每个微服务启动时，`Utils::init()` 会自动读取 `service.txt`，把编号写入全局 `Utils::serviceID`。
+**同一份可执行文件，换一个 txt 就是另一个服务，不用重新编译。**
+
+### 文件格式
+
+```ini
+# service.txt —— 下面几种写法都支持
+id = 11                # 键值对：= 或 : 都行，键名大小写/下划线不限（service_id 也可）
+name = User            # 服务名：日志里 [名称] 显示的就是它
+
+# 也可以只写一行：
+# 11                   # 只写数字 → 直接当编号
+# User                 # 只写内置服务名 → 自动推出编号
+
+# 枚举里没有的新微服务：编号和名字都可以在文件里自定义
+# id = 101
+# name = PaymentGateway
+```
+
+- 注释用 `#`、`;` 或 `//`；行尾注释要在 `#` 前留一个空格（`id = 11  # 用户服务`）
+- 支持 UTF-8 BOM 与 CRLF，用记事本直接保存就能用
+- 编号必须是合法整数（也接受 `0x` 十六进制）；写错时**保持原编号不变**，并记录失败原因
+
+### 查找顺序
+
+1. 当前工作目录 `service.txt`
+2. 可执行文件所在目录 `service.txt`
+3. 可执行文件目录 `config/service.txt`
+
+也可以显式指定路径：
+
+```cpp
+Utils::loadServiceConfig("D:/deploy/User/service.txt");
+```
+
+> 在 `init()` 之前调用它指定过文件时，`init()` 不会再用默认的 `service.txt` 覆盖。
+
+### 代码里怎么用
+
+```cpp
+Utils::init();                 // 自动加载 service.txt，日志里会打印来源与编号
+Utils::Out::outMsg("服务启动"); // 前缀直接是配置里的服务名：[User][INFO]...
+
+// 需要时读取当前配置（例如健康检查接口、启动自检）
+Utils::ServiceConfig cfg = Utils::currentServiceConfig();
+if (!cfg.fromFile)
+{
+    Utils::Out::outErr("没读到配置：" + cfg.error);
+}
+```
+
+`Utils::serviceName()` 的取值优先级：配置里的 `name` → 内置枚举名 → `ID:<编号>`。
+
+> 兼容旧写法：`Utils::serviceID = RPCGateway;` 仍然有效，但会覆盖配置读取的结果。
+> 想让 txt 生效，就不要再在代码里赋值。
+
 ## 快速开始（示例）
 
 下面是一个最小可用示例，涵盖初始化、输出、时间、日志与优雅退出：
@@ -294,10 +353,12 @@ cmake --build build --config Release
 int main()
 {
     // 1) 初始化：搭建控制台并注册退出相关处理，应在程序早期调用
+    //    同时会从 service.txt 读取微服务编号，写入 Utils::serviceID
     Utils::init();
 
-    // 2) 设置本进程的服务ID（全局唯一，供日志/寻址使用）
-    Utils::serviceID = User;
+    // 2) 服务编号已由配置决定，不再写死
+    //    确有需要（如单元测试）才手动覆盖：
+    //    Utils::serviceID = ServiceID::Test;
 
     // 3) 统一输出（信息 / 错误 / 网络）
     Utils::Out::outMsg("服务启动");
@@ -313,7 +374,7 @@ int main()
 
     // 5) 文件与日志
     Utils::File::setLogsDir("logs");        // 自定义日志目录（默认即 "logs"）
-    Utils::File::checkLogsDir();            // 目录不存在则创建
+    Utils::File::createDir("logs");         // 目录不存在则创建
     Utils::File::outLog("写入一条日志");     // 写入日志文件
     Utils::File::outFileAdd("data.txt", "追加一行\n"); // 追加写文件
     Utils::File::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件
@@ -390,7 +451,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 
 | 模块     | 命名空间        | 说明                              |
 | -------- | --------------- | --------------------------------- |
-| 服务标识 | `ServiceID`     | 服务全局唯一 ID 及名称转换        |
+| 服务标识 | `ServiceID`     | 服务编号与名称；支持从 `service.txt` 读取（`loadServiceConfig` / `currentServiceConfig` / `serviceName`） |
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调、退出等待      |
 | 文件     | `Utils::File`   | 文件读写、日志目录与日志写入      |

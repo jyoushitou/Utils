@@ -1,0 +1,28 @@
+# =============================================================================
+#  微服务编号配置文件（service.txt）
+# -----------------------------------------------------------------------------
+#  程序启动时 Utils::init() 会自动读取本文件，把编号写入全局 Utils::serviceID，
+#  因此不再需要在代码里写死 Utils::serviceID = RPCGateway;
+#
+#  查找顺序：当前工作目录 → 可执行文件所在目录 → 可执行文件目录/config
+#  每个服务部署时，把自己的 service.txt 放到 exe 旁边即可，无需重新编译。
+#
+#  写法（任选其一）：
+#    id = 11              键值对，= 或 : 都行，键名大小写/下划线不限
+#    11                   只写一行数字：直接当作编号
+#    name = User          只写名字：内置名会自动推出编号
+#    User                 同上，只写一行内置服务名
+#    id = 101
+#    name = PaymentGateway 枚举里没有的微服务：编号+名字都可在文件里自定义
+#
+#  内置编号：0=Test 1=RPCGateway 2=SQL 3=Registry 4=ConfigCenter
+#            5=MonitorService 6=SecurityService 7=CertService 8=TracingService
+#            9=ServiceConsole 10=AdminConsole 11=User 12=Article 13=Blog
+#            14=Image 15=Video 16=Search
+# =============================================================================
+
+# 当前服务编号（0 = Test，开发期默认值；正式部署改成自己的编号）
+id = 0
+
+# 当前服务名称（日志里 [名称] 显示的就是它；不写则回退到内置枚举名）
+name = Test

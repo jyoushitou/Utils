@@ -6,6 +6,7 @@
 // 防止重复包含
 #pragma once
 
+#include <cstddef>
 #include <string_view>
 
 /// @brief      服务ID
@@ -30,6 +31,15 @@ enum ServiceID : int
     Image = 14,          ///< 图片服务：图片上传与处理
     Video = 15,          ///< 视频服务：视频上传与处理
     Search = 16,         ///< 搜索服务：全文检索
+};
+
+/// @brief      全部已登记的服务ID
+/// @details    供「按名称反查编号」使用；新增枚举值时请同步补进此表
+/// @note       显式列出，避免依赖枚举取值的连续性
+inline constexpr ServiceID kAllServiceIDs[] = {
+    Test,           RPCGateway,     SQL,            Registry,       ConfigCenter,   MonitorService,
+    SecurityService, CertService,   TracingService, ServiceConsole, AdminConsole,   User,
+    Article,        Blog,           Image,          Video,          Search,
 };
 
 /// @brief      服务ID转名称
@@ -80,3 +90,43 @@ constexpr std::string_view ServiceName(ServiceID id) noexcept
     // 枚举已全覆盖；兜底返回以应对非法强转值
     return {};
 }
+
+/// @brief      按名称反查服务ID
+/// @details    忽略大小写的 ASCII 比较，便于配置文件里写 User / user / USER
+/// @param[in]  name 服务名称
+/// @param[out] id   查到则写入对应编号
+/// @return     查到时返回 true，未知名称返回 false
+/// @note       与 ServiceName() 互为反向操作
+inline bool ServiceIDFromName(std::string_view name, ServiceID& id) noexcept
+{
+    for (const ServiceID candidate : kAllServiceIDs)
+    {
+        const std::string_view candidateName = ServiceName(candidate);
+        if (candidateName.size() != name.size())
+        {
+            continue;
+        }
+
+        bool same = true;
+        for (std::size_t i = 0; i < name.size(); ++i)
+        {
+            const unsigned char left = static_cast<unsigned char>(candidateName[i]);
+            const unsigned char right = static_cast<unsigned char>(name[i]);
+            const unsigned char lowerLeft = (left >= 'A' && left <= 'Z') ? static_cast<unsigned char>(left - 'A' + 'a') : left;
+            const unsigned char lowerRight = (right >= 'A' && right <= 'Z') ? static_cast<unsigned char>(right - 'A' + 'a') : right;
+            if (lowerLeft != lowerRight)
+            {
+                same = false;
+                break;
+            }
+        }
+
+        if (same)
+        {
+            id = candidate;
+            return true;
+        }
+    }
+    return false;
+}
+
