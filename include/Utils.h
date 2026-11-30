@@ -67,6 +67,27 @@ namespace Utils
     /// @return     可直接用于日志显示的服务名称
     Utils_API std::string serviceName();
 
+    /// @brief      日志级别
+    /// @details    级别越高越重要；低于当前级别的输出会被直接丢弃（不格式化、不加锁）
+    /// @note       默认为 Info，可用 Out::setLogLevel() 调整
+    enum class LogLevel : int
+    {
+        Debug = 0, ///< 调试细节，调试构建默认输出，正式构建默认丢弃
+        Info = 1,  ///< 普通信息
+        Warn = 2,  ///< 警告
+        Error = 3, ///< 错误
+    };
+
+    /// @brief      库本体是否以调试模式构建
+    /// @details    Debug 配置（UTILS_DEBUG_BUILD / _DEBUG / 未定义 NDEBUG）返回 true
+    /// @return     调试构建返回 true，正式发布返回 false
+    /// @note       这是「库」的构建模式；使用方可用下面的宏判断「自己」的构建模式
+    Utils_API bool debugBuild();
+
+    /// @brief      库本体的构建模式名称
+    /// @return     "Debug" 或 "Release"
+    Utils_API const char* buildMode();
+
     /// @namespace  Time
     /// @brief      时间工具子模块
     /// @details    提供当前时间与日期的格式化获取
@@ -182,6 +203,20 @@ namespace Utils
         /// @param[in] msg 日志内容
         /// @note
         Utils_API void outLog(const std::string msg);
+
+        /// @brief      立即把日志缓冲区刷入磁盘
+        /// @details    正常运行时日志按批落盘（每 128 行、以及每条 ERROR 都会落盘），
+        ///             需要「写完马上能在文件里看到」时调用本函数
+        /// @note       退出流程会自动调用，平时无需手动调用
+        Utils_API void flushLog();
+
+        /// @brief      关闭日志文件
+        /// @details    先 flush 再关闭；下次写日志时会自动重新打开
+        Utils_API void closeLog();
+
+        /// @brief      获取当前日志文件路径
+        /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
+        Utils_API std::string currentLogFile();
     } // namespace File
 
     /// @namespace  Out
@@ -208,6 +243,38 @@ namespace Utils
         /// @warning
         /// @note
         Utils_API void outNetMsg(unsigned long long msg_id, std::string msg);
+
+        /// @brief      输出调试信息（默认被日志级别过滤掉）
+        Utils_API void outDebug(const std::string msg);
+
+        /// @brief      带源码位置的调试输出
+        /// @details    日志里会追加 `文件名:行号`，方便定位；宏 UTILS_DEBUG_LOG 会自动带上这两个参数
+        /// @param[in] file 文件名（通常传 __FILE__）
+        /// @param[in] line 行号（通常传 __LINE__）
+        /// @param[in] msg  消息正文
+        Utils_API void outDebugAt(const char* file, int line, const std::string msg);
+
+        /// @brief      输出警告信息
+        Utils_API void outWarn(const std::string msg);
+
+        /// @brief      设置日志级别
+        /// @details    低于该级别的输出会被直接丢弃，连字符串格式化都不会做
+        /// @param[in] level 目标级别
+        Utils_API void setLogLevel(LogLevel level);
+
+        /// @brief      获取当前日志级别
+        Utils_API LogLevel logLevel();
+
+        /// @brief      开关控制台输出
+        /// @details    只写日志文件时关掉控制台可以显著提速（省掉终端 I/O）
+        /// @param[in] enabled true 输出到控制台，false 只写文件
+        Utils_API void setConsoleEnabled(bool enabled);
+
+        /// @brief      控制台输出是否开启
+        Utils_API bool consoleEnabled();
+
+        /// @brief      立即把日志刷入磁盘（等价于 File::flushLog()）
+        Utils_API void flush();
     } // namespace Out
 
     /// @namespace  String
@@ -233,3 +300,22 @@ namespace Utils
     /// @note
     Utils_API void init();
 } // namespace Utils
+
+
+// ── 调试构建 vs 正式发布的日志开关 ───────────────────────────────────────────
+// 调试构建（Debug 配置 / _DEBUG / 未定义 NDEBUG）下：
+//   日志默认级别为 DEBUG，控制台逐行刷新，日志文件逐行落盘 —— 看得见、不丢
+// 正式发布（Release）下：
+//   日志默认级别为 INFO，按批落盘、控制台仅终端逐行刷新 —— 少 I/O、性能优先
+//
+// UTILS_DEBUG_LOG：调试构建下打印并自动带上 `文件:行号`；正式发布下编译为空语句，
+//                 连字符串都不会生成，零开销。用法：
+//                   UTILS_DEBUG_LOG("连接已建立: " + std::to_string(fd));
+// UTILS_DEBUG_ONLY：只在调试构建下执行的语句块；正式发布下完全消失。
+#if defined(UTILS_DEBUG_BUILD) || defined(_DEBUG) || !defined(NDEBUG)
+#define UTILS_DEBUG_LOG(msg) ::Utils::Out::outDebugAt(__FILE__, __LINE__, (msg))
+#define UTILS_DEBUG_ONLY(stmt) do { stmt; } while (false)
+#else
+#define UTILS_DEBUG_LOG(msg) ((void)0)
+#define UTILS_DEBUG_ONLY(stmt) ((void)0)
+#endif

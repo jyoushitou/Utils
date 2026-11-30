@@ -28,12 +28,16 @@
 #include <cerrno>
 #include <cstdlib>
 #include <string_view>
+#include <shared_mutex>
+#include <chrono>
+#include <cstdio>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <winsock2.h>
+#include <io.h>
 #else
 #include <csignal>
 #include <unistd.h>
@@ -583,6 +587,269 @@ namespace Utils
 
     } // namespace Time
 
+    // ── 日志引擎：读写锁 + 常开文件 + 批量落盘（内部实现）──────────────────────
+    // 目标：
+    //   1) 多线程同时打日志时，整行一次性写出，不会互相穿插成「糊在一团」
+    //   2) 不因打印拖慢业务：级别过滤零成本、文件常开、按批落盘、控制台可关闭
+    namespace
+    {
+        /// @brief 本库是否以调试模式构建
+        /// @details Debug 配置由 CMake 注入 UTILS_DEBUG_BUILD；MSVC Debug 另有 _DEBUG；
+        ///          GCC/Clang 调试构建通常不定义 NDEBUG
+        constexpr bool kDebugBuild =
+#if defined(UTILS_DEBUG_BUILD) || defined(_DEBUG) || !defined(NDEBUG)
+            true;
+#else
+            false;
+#endif
+
+        /// @brief 日志引擎的共享状态
+        /// @details 用 shared_mutex 保护：写日志取独占锁，查询/落盘取共享或独占锁
+        struct LogState
+        {
+            std::shared_mutex mtx;   ///< 读写锁：写日志独占，读状态可共享
+            std::ofstream file;      ///< 常开的日志文件：避免每条日志都开关文件
+            std::string filePath;    ///< 当前日志文件完整路径
+            std::string dir;         ///< 当前日志目录（用于感知 setLogsDir 变更）
+            std::string fileDate;    ///< 当前文件对应的日期，用于跨天自动换文件
+            bool dirReady = false;   ///< 目录是否已创建（避免每条日志都 create_directories）
+            std::size_t pending = 0; ///< 距上次落盘写入的行数
+        };
+
+        /// @brief 取日志引擎的全局状态
+        LogState& GetLogState()
+        {
+            static LogState state;
+            return state;
+        }
+
+        /// @brief 当前日志级别
+        /// @note 调试构建默认 Debug（调试信息直接可见），正式发布默认 Info（少打日志）
+        std::atomic<int>& LogLevelRef()
+        {
+            static std::atomic<int> level{static_cast<int>(kDebugBuild ? LogLevel::Debug : LogLevel::Info)};
+            return level;
+        }
+
+        /// @brief 控制台输出开关
+        /// @note 原子量：只写文件时可关掉控制台，省掉终端 I/O
+        std::atomic<bool>& ConsoleEnabledRef()
+        {
+            static std::atomic<bool> enabled{true};
+            return enabled;
+        }
+
+        /// @brief 级别名称：统一补齐到 5 字符，日志列对齐更好读
+        /// @param[in] level 日志级别
+        /// @return 固定宽度的级别字符串
+        const char* LevelTag(LogLevel level)
+        {
+            switch (level)
+            {
+            case LogLevel::Debug:
+                return "DEBUG";
+            case LogLevel::Info:
+                return "INFO ";
+            case LogLevel::Warn:
+                return "WARN ";
+            case LogLevel::Error:
+                return "ERROR";
+            }
+            return "INFO ";
+        }
+
+        /// @brief 级别名称（不补空格，用于启动信息等场合）
+        /// @param[in] level 日志级别
+        /// @return 级别名称
+        const char* LevelName(LogLevel level)
+        {
+            switch (level)
+            {
+            case LogLevel::Debug:
+                return "DEBUG";
+            case LogLevel::Info:
+                return "INFO";
+            case LogLevel::Warn:
+                return "WARN";
+            case LogLevel::Error:
+                return "ERROR";
+            }
+            return "INFO";
+        }
+
+        /// @brief 当前线程号：多线程日志里用于区分是哪个线程写的
+        /// @return 线程号（Windows 为系统线程 ID，其它平台取线程 ID 的哈希低位）
+        unsigned long long CurrentThreadId()
+        {
+#ifdef _WIN32
+            return static_cast<unsigned long long>(GetCurrentThreadId());
+#else
+            return static_cast<unsigned long long>(std::hash<std::thread::id>{}(std::this_thread::get_id()) & 0xFFFFu);
+#endif
+        }
+
+        /// @brief 生成带毫秒的时间戳
+        /// @return 形如 2026-11-30 08:04:15.123
+        std::string FormatTimestamp()
+        {
+            using namespace std::chrono;
+
+            const auto now = system_clock::now();
+            const std::time_t seconds = system_clock::to_time_t(now);
+            const long long millis =
+                duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
+
+            std::tm local{};
+            Time::PushTimeToLocal(local, seconds);
+
+            char buffer[32] = {0};
+            std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d %02d:%02d:%02d.%03d",
+                          local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
+                          local.tm_hour, local.tm_min, local.tm_sec, static_cast<int>(millis));
+            return buffer;
+        }
+
+        /// @brief 控制台是否接在终端上
+        /// @return 接终端返回 true；输出被重定向到文件/管道时返回 false
+        /// @note 只有接终端才逐行 flush（保证可见）；重定向时保持缓冲，避免每条一次系统调用
+        bool ConsoleIsTerminal()
+        {
+#ifdef _WIN32
+            static const bool terminal = _isatty(_fileno(stdout)) != 0;
+#else
+            static const bool terminal = isatty(STDOUT_FILENO) != 0;
+#endif
+            return terminal;
+        }
+
+        /// @brief 组装一行完整日志
+        /// @details 格式：[时间(毫秒)][级别][服务名][线程号] 消息
+        /// @param[in] level 日志级别
+        /// @param[in] msg   消息正文
+        /// @return 不含换行符的整行文本
+        std::string BuildLogLine(LogLevel level, const std::string& msg)
+        {
+            return "[" + FormatTimestamp() + "][" + LevelTag(level) + "][" + serviceName() +
+                   "][tid:" + std::to_string(CurrentThreadId()) + "] " + msg;
+        }
+
+        /// @brief 把整行写到控制台（调用方已持独占锁，保证多线程不交错）
+        /// @param[in] line  完整行
+        /// @param[in] level 日志级别（ERROR 走 stderr）
+        void WriteConsoleLine(const std::string& line, LogLevel level)
+        {
+            std::ostream& out = (level == LogLevel::Error) ? std::cerr : std::cout;
+            out.write(line.data(), static_cast<std::streamsize>(line.size()));
+            out.put('\n');
+
+            // 终端逐行刷新保证可见；调试构建即使重定向也逐行刷新（调试信息不能被缓冲吞掉）；
+            // 正式发布且已重定向时保持缓冲，避免每条都触发一次系统调用
+            if (level == LogLevel::Error || kDebugBuild || ConsoleIsTerminal())
+            {
+                out.flush();
+            }
+        }
+
+        /// @brief 确保日志目录与当天日志文件已就绪（调用方持独占锁）
+        /// @param[in,out] state 日志引擎状态
+        /// @return 文件可用返回 true
+        /// @note 目录只在变化时创建一次；文件跨天时自动关闭重开
+        bool EnsureLogFileLocked(LogState& state)
+        {
+            // 目录被 setLogsDir 改过：旧文件关闭，后续重新建目录/重开文件
+            if (state.dir != File::logsdir)
+            {
+                state.dir = File::logsdir;
+                state.filePath.clear();
+                state.fileDate.clear();
+                state.dirReady = false;
+                if (state.file.is_open())
+                {
+                    state.file.close();
+                }
+            }
+
+            if (!state.dirReady)
+            {
+                std::error_code ec;
+                std::filesystem::create_directories(state.dir, ec);
+                state.dirReady = true; // 创建失败也标记，避免每条日志都重试一次昂贵的系统调用
+            }
+
+            const std::string date = Time::getNowDay();
+            if (!state.file.is_open() || state.fileDate != date)
+            {
+                if (state.file.is_open())
+                {
+                    state.file.close();
+                }
+                state.fileDate = date;
+                state.filePath = state.dir + "/" + date + "-logs.txt";
+                state.file.open(state.filePath.c_str(), std::ios::out | std::ios::app | std::ios::binary);
+                state.pending = 0;
+            }
+            return state.file.is_open();
+        }
+
+        /// @brief 追加一行到日志文件（调用方持独占锁）
+        /// @param[in,out] state      日志引擎状态
+        /// @param[in]     line       完整行
+        /// @param[in]     forceFlush 是否强制落盘（ERROR 级别强制，保证崩溃前不丢）
+        void AppendLogLineLocked(LogState& state, const std::string& line, bool forceFlush)
+        {
+            if (!EnsureLogFileLocked(state))
+            {
+                return;
+            }
+
+            state.file.write(line.data(), static_cast<std::streamsize>(line.size()));
+            state.file.put('\n');
+            ++state.pending;
+
+            // 批量落盘：正式发布每 128 行一次；调试构建逐行落盘，保证崩溃前每条都在文件里
+            // ERROR 无论哪种构建都立即落盘
+            constexpr std::size_t kFlushEvery = kDebugBuild ? 1 : 128;
+            if (forceFlush || state.pending >= kFlushEvery)
+            {
+                state.file.flush();
+                state.pending = 0;
+            }
+        }
+
+        /// @brief 统一出口：级别过滤 → 组装 → 加锁 → 控制台 + 文件
+        /// @param[in] level 日志级别
+        /// @param[in] msg   消息正文
+        void Emit(LogLevel level, const std::string& msg)
+        {
+            if (static_cast<int>(level) < LogLevelRef().load(std::memory_order_relaxed))
+            {
+                return; // 低于当前级别：直接丢弃，连时间戳/服务名都不拼
+            }
+
+            const std::string line = BuildLogLine(level, msg); // 格式化放在锁外，缩短临界区
+
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx); // 写锁：整行原子写出
+            if (ConsoleEnabledRef().load(std::memory_order_relaxed))
+            {
+                WriteConsoleLine(line, level);
+            }
+            AppendLogLineLocked(state, line, level == LogLevel::Error);
+        }
+    } // namespace
+
+    /// @brief      库本体是否以调试模式构建
+    bool debugBuild()
+    {
+        return kDebugBuild;
+    }
+
+    /// @brief      库本体的构建模式名称
+    const char* buildMode()
+    {
+        return kDebugBuild ? "Debug" : "Release";
+    }
+
     /// @namespace  Exit
     /// @brief      退出子模块
     /// @details    统一管理程序的优雅退出流程
@@ -676,6 +943,10 @@ namespace Utils
                     if (cb)
                         cb();
                 }
+
+                // 退出前把日志缓冲区落盘并关闭，避免最后几行丢失
+                File::flushLog();
+                File::closeLog();
             }
 
 #ifdef _WIN32
@@ -798,12 +1069,13 @@ namespace Utils
                         " name=" + serviceName() + "（原因：" + serviceConfig.error + "）");
         }
 
-        // 版本自述：控制台里能直接看出当前链接的是哪一版 Utils
+        // 版本自述：控制台里能直接看出「哪一版 + 哪种构建 + 当前日志级别」
         // UTILS_VERSION 由 CMakeLists.txt 的 target_compile_definitions 注入
 #ifndef UTILS_VERSION
 #define UTILS_VERSION "unknown"
 #endif
-        Out::outMsg(std::string("Utils version ") + UTILS_VERSION);
+        Out::outMsg(std::string("Utils version ") + UTILS_VERSION + " (" + buildMode() + " build, log level=" +
+                    LevelName(Out::logLevel()) + ")");
     }
 
     /// @namespace  File
@@ -813,30 +1085,32 @@ namespace Utils
     namespace File
     {
         /// @brief      设置自定义的日志文件目录
-        /// @details    修改日志文件存放目录
+        /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开
         /// @param[in] dir 日志目录路径
         /// @warning    须保证目录已存在或可创建
-        /// @note
+        /// @note       加写锁，避免与正在写日志的线程改同一份状态
         void setLogsDir(const std::string dir)
         {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
             logsdir = dir;
+            state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
+            state.filePath.clear();
+            state.fileDate.clear();
+            state.dirReady = false;
+            state.pending = 0;
+            if (state.file.is_open())
+            {
+                state.file.close();
+            }
         }
 
-        /// @brief 检查是否有对应的目录
+        /// @brief 检查是否有对应的目录（不存在则创建）
         /// @param[in] dir 检查的目录
-        /// @return
         void createDir(std::string dir)
         {
-            std::filesystem::create_directories(dir);
-        }
-
-        /// @brief      检查日志目录
-        /// @details    检查是否有logs文件夹，没有则创建
-        /// @return     目录可用返回 true，否则返回 false
-        /// @note
-        static void createLogDir()
-        {
-            createDir(logsdir);
+            std::error_code ec;
+            std::filesystem::create_directories(dir, ec);
         }
 
         /// @brief      追加写入文件
@@ -860,23 +1134,61 @@ namespace Utils
         }
 
         /// @brief      写入日志
-        /// @details    将消息写入日志文件
+        /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Out::outMsg）
         /// @param[in] msg 日志内容
-        /// @note
+        /// @note       与 Out 共用同一把读写锁，保证一行不会被别的线程截断
         void outLog(const std::string msg)
         {
-            // 确认是否有这个文件夹
-            try
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            AppendLogLineLocked(state, msg, false);
+        }
+
+        /// @brief      立即把日志缓冲区刷入磁盘
+        /// @details    正常按批落盘（每 128 行，ERROR 立即落盘），需要「写完立刻可见」时调用
+        /// @note       退出流程会自动调用
+        void flushLog()
+        {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            if (state.file.is_open())
             {
-                createLogDir();
+                state.file.flush();
             }
-            catch (std::error_code ec)
+            state.pending = 0;
+        }
+
+        /// @brief      关闭日志文件
+        /// @details    先 flush 再关闭；下次写日志时自动重新打开
+        void closeLog()
+        {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            if (state.file.is_open())
             {
-                std::cerr << "创建logs失败,error_code is" << ec.value() << std::endl;
+                state.file.flush();
+                state.file.close();
             }
-            std::string addr = logsdir + "/" + Time::getNowDay() + "-logs.txt";
-            if (File::outFileAdd(addr, msg))
-                std::cerr << "写入日志失败" << std::endl;
+            state.pending = 0;
+            state.fileDate.clear();
+        }
+
+        /// @brief      获取当前日志文件路径
+        /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
+        /// @note       用共享读锁：多个线程同时查询不会互相阻塞
+        std::string currentLogFile()
+        {
+            LogState& state = GetLogState();
+            std::string dir;
+            {
+                std::shared_lock<std::shared_mutex> lock(state.mtx);
+                if (state.file.is_open() && !state.filePath.empty())
+                {
+                    return state.filePath;
+                }
+                dir = logsdir;
+            }
+            return dir + "/" + Time::getNowDay() + "-logs.txt";
         }
     } // namespace File
 
@@ -888,29 +1200,57 @@ namespace Utils
     {
 
         /// @brief      输出信息
-        /// @details    普通信息输出
+        /// @details    普通信息输出（INFO 级别）
         /// @param[in] msg 输出内容
         /// @note
         void outMsg(const std::string msg)
         {
-            // 服务名可能来自 service.txt（见 loadServiceConfig），统一走 serviceName() 取当前名字
-            std::string Out_Str = std::string("[") + serviceName() + std::string("][INFO]") +
-                                  Time::getNowtime() + std::string(" ") + msg;
-            std::cout << Out_Str << std::endl;
-            File::outLog(Out_Str);
+            Emit(LogLevel::Info, msg);
         }
 
         /// @brief      输出错误信息
-        /// @details    错误信息输出
+        /// @details    错误信息输出（ERROR 级别：强制落盘，并走 stderr）
         /// @param[in] msg 输出内容
         /// @note
         void outErr(const std::string msg)
         {
-            // 服务名可能来自 service.txt（见 loadServiceConfig），统一走 serviceName() 取当前名字
-            std::string Out_Str = std::string("[") + serviceName() + std::string("][ERROR]") +
-                                  Time::getNowtime() + std::string(" ") + msg;
-            std::cerr << Out_Str << std::endl;
-            File::outLog(Out_Str);
+            Emit(LogLevel::Error, msg);
+        }
+
+        /// @brief      输出警告信息
+        /// @param[in] msg 输出内容
+        /// @note
+        void outWarn(const std::string msg)
+        {
+            Emit(LogLevel::Warn, msg);
+        }
+
+        /// @brief      输出调试信息
+        /// @param[in] msg 输出内容
+        /// @note       调试构建默认级别为 Debug（会输出）；正式发布默认 Info（被丢弃）
+        void outDebug(const std::string msg)
+        {
+            Emit(LogLevel::Debug, msg);
+        }
+
+        /// @brief      带源码位置的调试输出
+        /// @details    日志里追加 `文件名:行号`；UTILS_DEBUG_LOG 宏会自动传入 __FILE__/__LINE__
+        /// @param[in] file 文件名
+        /// @param[in] line 行号
+        /// @param[in] msg  消息正文
+        void outDebugAt(const char* file, int line, const std::string msg)
+        {
+            std::string where = "?";
+            if (file != nullptr && *file != '\0')
+            {
+                const std::filesystem::path path(file);
+                where = path.filename().string();
+                if (where.empty())
+                {
+                    where = file;
+                }
+            }
+            Emit(LogLevel::Debug, where + ":" + std::to_string(line) + " " + msg);
         }
 
         /// @brief      网络输出
@@ -921,7 +1261,37 @@ namespace Utils
         /// @note
         void outNetMsg(unsigned long long msg_id, std::string msg)
         {
-            outMsg("[信息ID:" + std::to_string(msg_id) + "]" + msg);
+            Emit(LogLevel::Info, "[信息ID:" + std::to_string(msg_id) + "]" + msg);
+        }
+
+        /// @brief      设置日志级别
+        void setLogLevel(LogLevel level)
+        {
+            LogLevelRef().store(static_cast<int>(level), std::memory_order_relaxed);
+        }
+
+        /// @brief      获取当前日志级别
+        LogLevel logLevel()
+        {
+            return static_cast<LogLevel>(LogLevelRef().load(std::memory_order_relaxed));
+        }
+
+        /// @brief      开关控制台输出
+        void setConsoleEnabled(bool enabled)
+        {
+            ConsoleEnabledRef().store(enabled, std::memory_order_relaxed);
+        }
+
+        /// @brief      控制台输出是否开启
+        bool consoleEnabled()
+        {
+            return ConsoleEnabledRef().load(std::memory_order_relaxed);
+        }
+
+        /// @brief      立即把日志刷入磁盘（等价于 File::flushLog()）
+        void flush()
+        {
+            File::flushLog();
         }
     } // namespace Out
 

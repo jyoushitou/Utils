@@ -115,6 +115,7 @@ target_compile_options(Utils PRIVATE # 编译选项：PRIVATE 只作用于库自
 target_compile_definitions(Utils PRIVATE # 编译宏：PRIVATE 只作用于库自身
     "$<$<PLATFORM_ID:Windows>:NOMINMAX;WIN32_LEAN_AND_MEAN>" # Windows：禁止 min/max 宏（避免与 std::min/max 冲突）、精简 windows.h
     "$<$<CXX_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>" # MSVC：关闭 CRT 安全函数的弃用告警
+    "$<$<CONFIG:Debug>:UTILS_DEBUG_BUILD>" # 调试构建标记：库内据此默认开 DEBUG 级别、逐行落盘；Release 下不定义
     UTILS_VERSION="${PROJECT_VERSION}" # 注入库版本号：供 init() 打印，避免在源码里硬编码版本
 ) # 编译宏结束
 

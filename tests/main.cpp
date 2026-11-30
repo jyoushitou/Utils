@@ -4,6 +4,10 @@
 #include <fstream>
 #include <filesystem>
 #include <string>
+#include <thread>
+#include <chrono>
+#include <regex>
+#include <vector>
 
 // Utils::serviceID 由库本体（source/Utils.cpp）定义并导出，这里不再重复定义，
 // 否则静态库链接会出现重复符号、动态库链接会出现 C4273 链接不一致。
@@ -120,6 +124,223 @@ void testServiceConfig()
     std::cout << (g_failedCount == 0 ? "service config: all cases passed"
                                      : "service config: some cases failed")
               << std::endl;
+    std::cout << "===================" << std::endl;
+}
+
+/// @brief 读取整个文本文件的所有行
+/// @param[in] path 文件路径
+/// @return 按行拆分的文本（不含换行符）
+static std::vector<std::string> ReadLines(const std::string& path)
+{
+    std::vector<std::string> lines;
+    std::ifstream in(path, std::ios::binary);
+    std::string line;
+    while (std::getline(in, line))
+    {
+        lines.push_back(line);
+    }
+    return lines;
+}
+
+/// @brief 测试日志：并发不交错、级别过滤、批量落盘性能、读写锁并发
+void testLogging()
+{
+    std::cout << "===================" << std::endl;
+    std::cout << "This test of logging in Utils" << std::endl;
+    std::cout << "===================" << std::endl;
+
+    const std::string interleaveDir = "logs-test";
+    const std::string perfDir = "logs-perf";
+
+    std::filesystem::remove_all(interleaveDir);
+    std::filesystem::remove_all(perfDir);
+    Utils::File::closeLog();
+    Utils::File::setLogsDir(interleaveDir);
+    Utils::Out::setConsoleEnabled(false); // 测试期间只写文件，避免上万行刷屏
+
+    // 0) 构建模式：调试构建默认 DEBUG 级别，正式发布默认 INFO 级别
+    const bool expectDebug =
+#if defined(UTILS_DEBUG_BUILD) || defined(_DEBUG) || !defined(NDEBUG)
+        true;
+#else
+        false;
+#endif
+    Check(Utils::Out::logLevel() == (expectDebug ? Utils::LogLevel::Debug : Utils::LogLevel::Info),
+          "调试构建默认 DEBUG 级别 / 正式发布默认 INFO 级别");
+
+    Utils::Out::setLogLevel(Utils::LogLevel::Info);
+
+    // 1) 多线程并发写：整行一次性加锁写出，行与行不能交错
+    constexpr int kThreads = 8;
+    constexpr int kPerThread = 500;
+    std::vector<std::thread> workers;
+    workers.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t)
+    {
+        workers.emplace_back([t, kPerThread]() {
+            for (int i = 0; i < kPerThread; ++i)
+            {
+                Utils::Out::outMsg("MT" + std::to_string(t) + "-" + std::to_string(i));
+            }
+        });
+    }
+    for (auto& worker : workers)
+    {
+        worker.join();
+    }
+    Utils::File::flushLog();
+
+    const std::string logFile = Utils::File::currentLogFile();
+    const std::vector<std::string> lines = ReadLines(logFile);
+    Check(static_cast<int>(lines.size()) == kThreads * kPerThread, "并发写 4000 行一条不少");
+
+    const std::regex pattern(
+        R"(^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}\]\[INFO \]\[[^\]]*\]\[tid:\d+\] MT(\d+)-(\d+)$)");
+    int malformed = 0;
+    std::vector<std::vector<int>> seen(kThreads, std::vector<int>(kPerThread, 0));
+    for (const std::string& line : lines)
+    {
+        std::smatch match;
+        if (!std::regex_match(line, match, pattern))
+        {
+            ++malformed;
+            continue;
+        }
+        const int threadIndex = std::stoi(match[1].str());
+        const int messageIndex = std::stoi(match[2].str());
+        if (threadIndex >= 0 && threadIndex < kThreads && messageIndex >= 0 && messageIndex < kPerThread)
+        {
+            ++seen[threadIndex][messageIndex];
+        }
+    }
+    Check(malformed == 0, "每行结构完整（时间/级别/服务/线程号齐全，未被截断）");
+
+    int duplicated = 0;
+    int missing = 0;
+    for (int t = 0; t < kThreads; ++t)
+    {
+        for (int i = 0; i < kPerThread; ++i)
+        {
+            if (seen[t][i] > 1)
+            {
+                ++duplicated;
+            }
+            else if (seen[t][i] == 0)
+            {
+                ++missing;
+            }
+        }
+    }
+    Check(duplicated == 0 && missing == 0, "每条消息恰好写一次（无重复、无丢失）");
+
+    // 2) 级别过滤：低于当前级别的输出直接丢弃
+    const int beforeFilter = static_cast<int>(ReadLines(logFile).size());
+    Utils::Out::setLogLevel(Utils::LogLevel::Warn);
+    Utils::Out::outDebug("DBG-should-drop");
+    Utils::Out::outMsg("INFO-should-drop");
+    Utils::Out::outWarn("WARN-kept");
+    Utils::Out::outErr("ERROR-kept");
+    Utils::File::flushLog();
+    const int afterFilter = static_cast<int>(ReadLines(logFile).size());
+    Check(afterFilter == beforeFilter + 2, "级别过滤只放行 WARN/ERROR");
+    Utils::Out::setLogLevel(Utils::LogLevel::Info);
+
+    // 3) 读写锁并发：一边写日志，一边读服务名/配置，验证不阻塞、不死锁
+    std::atomic<bool> stopReaders{false};
+    std::vector<std::thread> readers;
+    for (int i = 0; i < 4; ++i)
+    {
+        readers.emplace_back([&stopReaders]() {
+            while (!stopReaders.load())
+            {
+                (void)Utils::serviceName();
+                (void)Utils::currentServiceConfig();
+                std::this_thread::yield();
+            }
+        });
+    }
+    constexpr int kRwLines = 2000;
+    std::thread writer([kRwLines]() {
+        for (int i = 0; i < kRwLines; ++i)
+        {
+            Utils::Out::outWarn("RW-" + std::to_string(i));
+        }
+    });
+    writer.join();
+    stopReaders.store(true);
+    for (auto& reader : readers)
+    {
+        reader.join();
+    }
+    Utils::File::flushLog();
+    Check(static_cast<int>(ReadLines(logFile).size()) == afterFilter + kRwLines,
+          "读写锁并发下日志条数正确（无死锁、无丢行）");
+
+    // 4) 性能：关控制台 + 批量落盘，2 万条不应成为慢路径
+    Utils::File::closeLog();
+    Utils::File::setLogsDir(perfDir);
+    constexpr int kPerfLines = 20000;
+    const auto start = std::chrono::steady_clock::now();
+    for (int i = 0; i < kPerfLines; ++i)
+    {
+        Utils::Out::outMsg("perf-line-" + std::to_string(i));
+    }
+    const auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(
+                               std::chrono::steady_clock::now() - start)
+                               .count();
+    Utils::File::flushLog();
+    const double linesPerSecond = elapsedMs > 0 ? (kPerfLines * 1000.0 / static_cast<double>(elapsedMs)) : 0.0;
+    std::cout << "[INFO] logging perf: " << kPerfLines << " lines in " << elapsedMs
+              << " ms (~" << static_cast<long long>(linesPerSecond) << " lines/s)" << std::endl;
+    Check(elapsedMs < 5000, "2 万条日志 5 秒内写完（批量落盘生效）");
+    Check(static_cast<int>(ReadLines(Utils::File::currentLogFile()).size()) == kPerfLines,
+          "性能用例的日志条数正确");
+
+    // 5) 调试构建 vs 正式发布：构建模式、调试宏、带源码位置的输出
+    Check(Utils::debugBuild() == expectDebug, "库构建模式与编译宏一致");
+    Check(std::string(Utils::buildMode()) == (expectDebug ? "Debug" : "Release"), "构建模式名称正确");
+
+    Utils::Out::setLogLevel(Utils::LogLevel::Info);
+    Utils::Out::outDebugAt(__FILE__, __LINE__, "direct-at-filtered");
+    Utils::File::flushLog();
+    Check(static_cast<int>(ReadLines(Utils::File::currentLogFile()).size()) == kPerfLines,
+          "INFO 级别下 outDebugAt 被过滤");
+
+    Utils::Out::setLogLevel(Utils::LogLevel::Debug);
+    const std::string macroLog = Utils::File::currentLogFile();
+    const int beforeMacro = static_cast<int>(ReadLines(macroLog).size());
+    UTILS_DEBUG_LOG("macro-debug-line"); // 调试构建：输出并带 文件:行号；正式发布：编译为空
+    Utils::File::flushLog();
+    const std::vector<std::string> afterMacroLines = ReadLines(macroLog);
+
+    if (expectDebug)
+    {
+        Check(static_cast<int>(afterMacroLines.size()) == beforeMacro + 1, "调试构建下 UTILS_DEBUG_LOG 会输出");
+        Check(!afterMacroLines.empty() && afterMacroLines.back().find("main.cpp:") != std::string::npos,
+              "调试日志带 文件名:行号");
+    }
+    else
+    {
+        Check(static_cast<int>(afterMacroLines.size()) == beforeMacro,
+              "正式发布下 UTILS_DEBUG_LOG 编译为空（零输出）");
+    }
+
+    int debugOnlyCounter = 0;
+    UTILS_DEBUG_ONLY(++debugOnlyCounter; ++debugOnlyCounter);
+    Check(debugOnlyCounter == (expectDebug ? 2 : 0), "UTILS_DEBUG_ONLY 仅在调试构建执行");
+    std::cout << "[INFO] build mode: " << Utils::buildMode() << " (UTILS_DEBUG_LOG "
+              << (expectDebug ? "enabled" : "compiled out") << ")" << std::endl;
+
+    // 收尾：恢复默认，清理临时目录
+    Utils::File::closeLog();
+    Utils::File::setLogsDir("logs");
+    Utils::Out::setConsoleEnabled(true);
+    Utils::Out::setLogLevel(Utils::LogLevel::Info);
+    std::filesystem::remove_all(interleaveDir);
+    std::filesystem::remove_all(perfDir);
+
+    std::cout << "===================" << std::endl;
+    std::cout << "logging test over" << std::endl;
     std::cout << "===================" << std::endl;
 }
 
@@ -247,6 +468,7 @@ int main()
 
     // 启动即跑一遍自动化用例：ctest 无需交互就能发现回归
     testServiceConfig();
+    testLogging();
 
     std::cout << "===================" << std::endl;
     std::cout << "This test of Utils" << std::endl;
@@ -262,6 +484,7 @@ int main()
         std::cout << "4.Test Exit" << std::endl;
         std::cout << "5.Test string" << std::endl;
         std::cout << "6.Test service config" << std::endl;
+        std::cout << "7.Test logging" << std::endl;
         int key = 0;
         std::cin >> key;
         switch (key)
@@ -297,6 +520,11 @@ int main()
         case 6:
         {
             testServiceConfig();
+            break;
+        }
+        case 7:
+        {
+            testLogging();
             break;
         }
         default:

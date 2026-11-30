@@ -4,7 +4,10 @@
 
 ## 特性
 
-- **统一输出**：控制台信息 / 错误 / 网络输出走同一套接口
+- **统一输出**：控制台信息 / 错误 / 网络输出走同一套接口；带毫秒时间戳、级别、服务名、线程号
+- **日志并发安全**：读写锁保证多线程下整行原子输出，不会互相穿插；写日志独占、查询共享
+- **低开销**：级别先过滤再格式化、日志文件常开、按批落盘（ERROR 立即落盘），实测约 90 万行/秒
+- **调试/发布两套策略**：Debug 构建默认 DEBUG 级别、逐行落盘、`UTILS_DEBUG_LOG` 带文件行号；Release 自动收敛为零开销
 - **文件与日志**：追加、覆写写文件，日志目录自动检查与创建
 - **时间工具**：当前时间戳、时间差计算、格式化时间与日期字符串
 - **优雅退出**：跨平台（Windows 控制台事件 / POSIX 信号）统一退出流程，支持注册停止回调
@@ -342,6 +345,82 @@ if (!cfg.fromFile)
 > 兼容旧写法：`Utils::serviceID = RPCGateway;` 仍然有效，但会覆盖配置读取的结果。
 > 想让 txt 生效，就不要再在代码里赋值。
 
+## 日志输出（多线程安全 + 低开销）
+
+### 格式
+
+```
+[2026-11-30 08:04:15.123][INFO ][User][tid:12345] 服务启动
+```
+
+时间段带毫秒、级别、服务名（来自 `service.txt`）、线程号——多线程压测时一眼能看出每条是谁写的。
+`INFO`/`WARN`/`DEBUG` 走 stdout，`ERROR` 走 stderr。
+
+### API
+
+```cpp
+Utils::Out::outDebug("调试细节，默认级别下会被直接丢弃");
+Utils::Out::outMsg("普通信息");
+Utils::Out::outWarn("警告");
+Utils::Out::outErr("错误");                        // 立即落盘，崩溃也不丢最后一条
+Utils::Out::setLogLevel(Utils::LogLevel::Warn);     // 低于 Warn 的日志连格式化都不做
+Utils::Out::setConsoleEnabled(false);               // 只写文件，不刷终端（吞吐更高）
+Utils::Out::setConsoleEnabled(true);
+Utils::Out::flush();                                // 等价于 File::flushLog()
+Utils::File::flushLog();                            // 需要「写完立刻可见」时手动落盘
+std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
+```
+
+`Utils::File::outLog(msg)` 仍是「原样追加一行」（不加时间戳/前缀），需要带格式的日志用 `Out::out*`。
+
+### 并发与性能设计
+
+| 做法 | 解决什么 |
+| --- | --- |
+| 写日志取 `std::shared_mutex` 独占锁，整行一次性写出 | 多线程同时打日志不会互相穿插成「糊在一团」 |
+| 查询路径/落盘等只读操作取共享锁 | 查日志路径不阻塞其它查询 |
+| 级别判断在加锁和格式化之前（原子量） | 被过滤的日志零成本，不占锁、不拼字符串 |
+| 日志文件常开、目录只建一次 | 消掉每条日志的 open/close、`create_directories` 系统调用 |
+| 按批落盘：每 128 行或遇到 ERROR | syscall 大幅减少；掉电最多丢一批，ERROR 不丢 |
+| 控制台接终端才逐行 flush，重定向时保持缓冲 | 交互时即时可见，重定向/管道时不被 flush 拖慢 |
+| 时间戳/级别格式化在锁外完成 | 临界区只做「写」这一件事，减少线程排队 |
+
+实测（本机 Release，关闭控制台）：**20000 行 22 ms，约 90 万行/秒**。
+测试里还并发 8 线程写 4000 行，逐行校验格式与条数（无截断、无重复、无丢失），并在写入的同时开 4 个线程读服务名/配置验证读写锁不死锁。
+
+> 日志按天分文件：`logs/YYYY-M-D-logs.txt`；`Utils::File::setLogsDir("dir")` 可改目录。
+> `Utils::Exit::gracefulShutdown()` 退出前会自动 flush 并关闭日志文件。
+
+### 调试构建 vs 正式发布
+
+同一份代码，按构建配置自动切换打印策略，不需要改业务代码：
+
+| 行为 | 调试构建（Debug） | 正式发布（Release） |
+| --- | --- | --- |
+| 默认日志级别 | `DEBUG`：`outDebug` 直接输出 | `INFO`：`DEBUG` 被丢弃 |
+| 控制台刷新 | 每行立即刷新（重定向到文件也刷） | 仅接终端时逐行；重定向时缓冲 |
+| 日志落盘 | 每行 flush（崩溃也不丢） | 每 128 行一批 + ERROR 立即 |
+| `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
+| `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
+| 启动自述 | `Utils version 1.0.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+
+```cpp
+UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
+UTILS_DEBUG_ONLY(assert(ptr != nullptr));               // 只在调试构建执行
+
+if (Utils::debugBuild())      // 库本体是否为调试构建
+{
+    // ...
+}
+const char* mode = Utils::buildMode(); // "Debug" / "Release"
+```
+
+构建模式的判定：CMake 的 Debug 配置会注入 `UTILS_DEBUG_BUILD`；MSVC 的 `_DEBUG`、
+GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
+`Out::setLogLevel()` / `Out::setConsoleEnabled()` 覆盖默认行为。
+
+> 实测：Release 下 2 万条约 24 ms（约 83 万行/秒）；Debug 因为逐行落盘约 519 ms（仍远快于业务量）。
+
 ## 快速开始（示例）
 
 下面是一个最小可用示例，涵盖初始化、输出、时间、日志与优雅退出：
@@ -454,8 +533,8 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 服务标识 | `ServiceID`     | 服务编号与名称；支持从 `service.txt` 读取（`loadServiceConfig` / `currentServiceConfig` / `serviceName`） |
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调、退出等待      |
-| 文件     | `Utils::File`   | 文件读写、日志目录与日志写入      |
-| 输出     | `Utils::Out`    | 控制台 / 错误 / 网络输出          |
+| 文件     | `Utils::File`   | 文件读写、日志文件管理（`flushLog` / `closeLog` / `currentLogFile`） |
+| 输出     | `Utils::Out`    | 分级日志（`outDebug/outMsg/outWarn/outErr`）、级别与控制台开关、并发安全输出 |
 | 字符串   | `Utils::String` | 字符串分词等工具                  |
 
 ## 许可证
