@@ -4,7 +4,7 @@
 #  本文件做四件事：
 #    1. 按 BUILD_SHARED_LIBS 决定编静态库还是动态库
 #    2. 生成动态库所需的导出宏头文件 UtilsExport.h
-#    3. install 到指定前缀，并导出 UtilsConfig.cmake 供 find_package(Utils) 使用
+#    3. install 到指定前缀，并导出 jyoushitou-utils-config.cmake 供 find_package(jyoushitou-utils) 使用
 #    4. 顶层构建时顺带编测试（CTest）
 #
 #  常用命令：
@@ -21,12 +21,26 @@
 # -----------------------------------------------------------------------------
 cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、GenerateExportHeader 等特性自 3.16 起稳定；低于此值直接报错终止
 
+# 版本号规则（语义化版本，格式 v主版本.功能版本.修复版本）：
+#   · 每新增一个功能：第二位 +1（如 1.0.0 → 1.1.0）
+#   · 每修复一个 bug：第三位 +1（如 1.1.0 → 1.1.1）
+#   · 不兼容的大改：第一位 +1，由人工判断
+# 改动这里后必须同步两处，否则 vcpkg 包与库内自述版本会不一致：
+#   1) ports/jyoushitou-utils/vcpkg.json 的 "version"
+#   2) 提交后打标签：git tag v1.1.0
+
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 1.0.0 # 项目版本号：供 VERSION/SOVERSION 与包版本文件使用，改这里即可统一升级
+    VERSION 1.1.0 # 项目版本号（当前 v1.1.0：新增 service.txt 配置 + 分级并发日志）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
 ) # project() 结束
+
+# 包身份（vcpkg 端口名 = CMake 查找名）：
+#   vcpkg 的包名只允许小写字母、数字和连字符（不允许下划线），所以用 jyoushitou-utils；
+#   CMake 侧保持同名，上位工程写 find_package(jyoushitou-utils CONFIG REQUIRED)。
+#   链接目标是 jyoushitou::Utils（库目标名仍为 Utils）。
+set(UTILS_PACKAGE_NAME "jyoushitou-utils")
 
 include(GNUInstallDirs) # 引入 GNU 标准安装目录变量：CMAKE_INSTALL_LIBDIR / BINDIR / INCLUDEDIR / DATAROOTDIR 均由它提供
 
@@ -83,7 +97,7 @@ add_library(Utils # 定义库目标 Utils：BUILD_SHARED_LIBS 与 vcpkg 都通�
     ${UTILS_PUBLIC_HEADERS} # 头文件不编译，仅让它们在 IDE 工程里显示出来
 ) # add_library 结束
 
-add_library(Utils::Utils ALIAS Utils) # 别名目标：使用方统一写 Utils::Utils，与 find_package 导出的名字保持一致
+add_library(jyoushitou::Utils ALIAS Utils) # 别名目标：使用方统一写 jyoushitou::Utils，与 find_package 导出的名字保持一致
 
 include(GenerateExportHeader) # 引入模块：用它自动生成导出宏头文件，避免手写 __declspec
 
@@ -120,7 +134,7 @@ target_compile_definitions(Utils PRIVATE # 编译宏：PRIVATE 只作用于库�
 ) # 编译宏结束
 
 set_target_properties(Utils PROPERTIES # 设置目标的各类属性
-    VERSION ${PROJECT_VERSION} # 动态库全版本：Linux 出 libUtils.so.1.0.0，Windows 写入 DLL 资源版本
+    VERSION ${PROJECT_VERSION} # 动态库全版本：Linux 出 libUtils.so.1.1.0，Windows 写入 DLL 资源版本
     SOVERSION ${PROJECT_VERSION_MAJOR} # 动态库 soname 主版本：Linux 出 libUtils.so.1，主版本相同即二进制兼容
     DEBUG_POSTFIX "" # Debug 产物保持同名 Utils.lib / Utils.dll：vcpkg 等包管理器按「同名」打包两种配置，加 d 后缀会导致包校验失败；两者由各自库目录区分，不会混淆
     POSITION_INDEPENDENT_CODE ON # 位置无关代码：静态库也带 -fPIC，方便被其它动态库引用
@@ -135,8 +149,8 @@ set_target_properties(Utils PROPERTIES # 设置目标的各类属性
 find_package(Threads REQUIRED) # 查找系统线程库：库内部用到 std::thread / std::mutex / std::condition_variable
 
 target_link_libraries(Utils PUBLIC Threads::Threads) # 链接线程库：PUBLIC 让使用方也链接（公开头文件里出现了 std::atomic 等类型，必须传递）
-# 提醒：凡是以 PUBLIC / INTERFACE 方式链接的依赖，都必须在 cmake/UtilsConfig.cmake.in 里 find_dependency 一次，
-#       否则使用方 find_package(Utils) 时会因找不到 Threads::Threads 而报「目标不存在」。
+# 提醒：凡是以 PUBLIC / INTERFACE 方式链接的依赖，都必须在 cmake/jyoushitou-utils-config.cmake.in 里 find_dependency 一次，
+#       否则使用方 find_package(jyoushitou-utils) 时会因找不到 Threads::Threads 而报「目标不存在」。
 
 
 # -----------------------------------------------------------------------------
@@ -170,28 +184,28 @@ add_custom_command(TARGET Utils POST_BUILD # 库构建完成后执行，实现�
     COMMENT "复制公开头文件到 ${UTILS_HEADER_OUTPUT_DIR}" # 构建日志里显示的提示文字
 ) # 自定义命令结束
 
-install(EXPORT UtilsTargets # 导出目标集合：生成 UtilsTargets.cmake
-    FILE UtilsTargets.cmake # 生成的目标描述文件名
-    NAMESPACE Utils:: # 导入目标前缀：使用方写 Utils::Utils
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Utils # 存放位置：lib/cmake/Utils
+install(EXPORT UtilsTargets # 导出目标集合：生成 jyoushitou-utils-targets.cmake
+    FILE jyoushitou-utils-targets.cmake # 生成的目标描述文件名
+    NAMESPACE jyoushitou:: # 导入目标前缀：使用方写 jyoushitou::Utils
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${UTILS_PACKAGE_NAME} # 存放位置：lib/cmake/jyoushitou-utils
 ) # 导出目标结束
 
-configure_package_config_file( # 生成包配置文件 UtilsConfig.cmake
-    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/UtilsConfig.cmake.in # 模板文件
-    ${CMAKE_CURRENT_BINARY_DIR}/UtilsConfig.cmake # 生成到构建目录
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Utils # 安装位置：用于计算配置里的相对路径（PACKAGE_PREFIX_DIR）
+configure_package_config_file( # 生成包配置文件 jyoushitou-utils-config.cmake
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/${UTILS_PACKAGE_NAME}-config.cmake.in # 模板文件
+    ${CMAKE_CURRENT_BINARY_DIR}/${UTILS_PACKAGE_NAME}-config.cmake # 生成到构建目录
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${UTILS_PACKAGE_NAME} # 安装位置：用于计算配置里的相对路径（PACKAGE_PREFIX_DIR）
 ) # 生成包配置结束
 
-write_basic_package_version_file( # 生成包版本文件 UtilsConfigVersion.cmake
-    ${CMAKE_CURRENT_BINARY_DIR}/UtilsConfigVersion.cmake # 生成到构建目录
-    VERSION ${PROJECT_VERSION} # 版本号：使用方 find_package(Utils 1.2) 时据此判断
+write_basic_package_version_file( # 生成包版本文件 jyoushitou-utils-config-version.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/${UTILS_PACKAGE_NAME}-config-version.cmake # 生成到构建目录
+    VERSION ${PROJECT_VERSION} # 版本号：使用方 find_package(jyoushitou-utils 1.2) 时据此判断
     COMPATIBILITY SameMajorVersion # 兼容策略：主版本相同即视为兼容
 ) # 生成包版本结束
 
 install(FILES # 安装上面生成的两个包配置文件
-    ${CMAKE_CURRENT_BINARY_DIR}/UtilsConfig.cmake # 包配置：使用方 find_package(Utils CONFIG) 会读它
-    ${CMAKE_CURRENT_BINARY_DIR}/UtilsConfigVersion.cmake # 包版本：配合版本兼容判断
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/Utils # 与导出目标同目录，保证一次 find_package 全部加载
+    ${CMAKE_CURRENT_BINARY_DIR}/${UTILS_PACKAGE_NAME}-config.cmake # 包配置：使用方 find_package 会读它
+    ${CMAKE_CURRENT_BINARY_DIR}/${UTILS_PACKAGE_NAME}-config-version.cmake # 包版本：配合版本兼容判断
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/${UTILS_PACKAGE_NAME} # 与导出目标同目录，保证一次 find_package 全部加载
 ) # 安装包配置结束
 
 install(FILES # 安装文档：把仓库根目录的 README.md / LICENSE 一并安装，随包分发
@@ -200,9 +214,9 @@ install(FILES # 安装文档：把仓库根目录的 README.md / LICENSE 一并�
     DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/Utils # 安装到 share/doc/Utils（DATAROOTDIR 即 share）
 ) # 安装文档结束
 
-# 可选：同时导出「构建树」，让别的工程在未安装时也能 find_package(Utils)
+# 可选：同时导出「构建树」，让别的工程在未安装时也能 find_package(jyoushitou-utils)
 # （把本工程的构建目录加进 CMAKE_PREFIX_PATH 即可，常用于同仓库多工程联调）
-# export(EXPORT UtilsTargets FILE ${CMAKE_CURRENT_BINARY_DIR}/UtilsTargets.cmake NAMESPACE Utils::)
+# export(EXPORT UtilsTargets FILE ${CMAKE_CURRENT_BINARY_DIR}/jyoushitou-utils-targets.cmake NAMESPACE jyoushitou::)
 
 
 # -----------------------------------------------------------------------------

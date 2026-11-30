@@ -15,6 +15,22 @@
 - **构建友好**：CMake 一键切换静态库 / 动态库，自动生成导出宏头文件，支持 `install` + `find_package`
 - **开箱即用**：构建的同时自动把「公开头文件 + 生成的导出宏头」复制到库产物同级 `include/`，免安装即可直接引用
 
+## 版本号规则
+
+格式 `v主版本.功能版本.修复版本`，当前 **v1.1.0**：
+
+| 改动类型 | 版本变化 | 例子 |
+| --- | --- | --- |
+| 新增功能 | 第二位 +1 | v1.1.0 → v1.2.0 |
+| 修复 bug | 第三位 +1 | v1.2.0 → v1.2.1 |
+| 不兼容的大改 | 第一位 +1（人工判断） | v1.x.x → v2.0.0 |
+
+发版时三处必须同步，否则「库自述版本 / vcpkg 包版本 / 标签」会不一致：
+
+1. `CMakeLists.txt` 的 `project(Utils VERSION x.y.z)` —— 决定库内 `Utils version x.y.z`
+2. `ports/jyoushitou-utils/vcpkg.json` 的 `"version"` —— 决定 vcpkg 包版本
+3. 提交后打标签 `git tag vx.y.z` —— 其它机器 vcpkg 从标签拉源码
+
 ## 目录结构
 
 ```
@@ -30,13 +46,13 @@ Utils/
 │  └─ main.cpp
 ├─ service.txt                # 微服务编号配置示例（放到 exe 旁边即可生效）
 ├─ ports/                      # vcpkg 端口（上位工程 find_package 用）
-│  └─ utils/
-│     ├─ vcpkg.json            # 端口清单：包名 utils、版本、依赖
+│  └─ jyoushitou-utils/
+│     ├─ vcpkg.json            # 端口清单：包名 jyoushitou-utils、版本、依赖
 │     ├─ portfile.cmake        # 构建脚本：本地开发用工作区源码，发布用 GitHub 标签
 │     ├─ usage                 # 安装后打印的使用说明
 │     └─ LICENSE               # 随包安装的许可证
 └─ cmake/
-   └─ UtilsConfig.cmake.in     # 包配置模板，供 find_package 使用
+   └─ jyoushitou-utils-config.cmake.in     # 包配置模板，供 find_package 使用
 ```
 
 ## 环境要求
@@ -131,25 +147,25 @@ cmake --install build --prefix out --config Release
 在上位工程中通过包配置引入：
 
 ```cmake
-find_package(Utils CONFIG REQUIRED)
-target_link_libraries(your_app PRIVATE Utils::Utils)
+find_package(jyoushitou-utils CONFIG REQUIRED)
+target_link_libraries(your_app PRIVATE jyoushitou::Utils)
 ```
 
 同仓库联调也可直接源码引入：
 
 ```cmake
 add_subdirectory(path/to/Utils)
-target_link_libraries(your_app PRIVATE Utils::Utils)
+target_link_libraries(your_app PRIVATE jyoushitou::Utils)
 ```
 
 ## 通过 vcpkg 使用（推荐给上位工程）
 
-本仓库内置了 vcpkg 端口（`ports/utils/`），装好之后**上位工程不需要再关心头文件路径和
+本仓库内置了 vcpkg 端口（`ports/jyoushitou-utils/`），装好之后**上位工程不需要再关心头文件路径和
 `.lib` 路径，只写包名即可**：
 
 ```cmake
-find_package(Utils CONFIG REQUIRED)
-target_link_libraries(your_app PRIVATE Utils::Utils)
+find_package(jyoushitou-utils CONFIG REQUIRED)
+target_link_libraries(your_app PRIVATE jyoushitou::Utils)
 ```
 
 端口会按三元组自动选择链接方式，并自动带出 `Threads::Threads`、C++17 要求以及静态库所需
@@ -160,24 +176,24 @@ Debug / Release 也不会再出现 ABI 混用。
 
 ```powershell
 # 开发方式（端口就在源码仓库里）：直接拿当前工作区当源码，改完重装即生效，免 push 免联网
-& $env:VCPKG_ROOT\vcpkg.exe install utils `
+& $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils `
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v1.0.0 标签构建
-# （需先打好 v1.0.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
-& $env:VCPKG_ROOT\vcpkg.exe install utils --triplet x64-windows
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v1.1.0 标签构建
+# （需先打好 v1.1.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
+& $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
 - `--triplet x64-windows` 得到动态库，`--triplet x64-windows-static` 得到静态库。
-- `ports/utils/portfile.cmake` 会自动判断：端口位于源码仓库内就用工作区源码，否则从
+- `ports/jyoushitou-utils/portfile.cmake` 会自动判断：端口位于源码仓库内就用工作区源码，否则从
   GitHub 标签下载并校验 SHA512。
 - 首次联网构建若报 SHA512 不匹配，vcpkg 会直接打印真实哈希值，复制进 portfile 即可。
 
 ### 2. 上位工程引用
 
 上位工程用 `--overlay-ports`（或写进 `vcpkg-configuration.json`）指向本仓库的 `ports`
-目录，然后在自己的 `CMakeLists.txt` 里 `find_package(Utils CONFIG REQUIRED)` 即可。
+目录，然后在自己的 `CMakeLists.txt` 里 `find_package(jyoushitou-utils CONFIG REQUIRED)` 即可。
 
 在 `CMakeLists.txt` 顶部指定 vcpkg 工具链（已有则忽略）：
 
@@ -203,26 +219,26 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
 
 ### 3. 怎么在 vcpkg 里“找”这个包
 
-`utils` 不在 [vcpkg 官方端口库](https://github.com/microsoft/vcpkg/tree/master/ports) 里，
-所以 `vcpkg search utils` 找不到它——它是**本仓库自带的端口（overlay port）**。查找方式是
+`jyoushitou-utils` 不在 [vcpkg 官方端口库](https://github.com/microsoft/vcpkg/tree/master/ports) 里，
+所以 `vcpkg search jyoushitou-utils` 找不到它——它是**本仓库自带的端口（overlay port）**。查找方式是
 带上 `--overlay-ports` 让 vcpkg 去看本仓库：
 
 ```powershell
-# 在官方端口库 + 本仓库端口里搜索（加 --overlay-ports 才会出现 utils）
-& $env:VCPKG_ROOT\vcpkg.exe search utils --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports
+# 在官方端口库 + 本仓库端口里搜索（加 --overlay-ports 才会出现 jyoushitou-utils）
+& $env:VCPKG_ROOT\vcpkg.exe search jyoushitou-utils --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports
 
 # 看本机装了哪些版本（x64-windows / x64-windows-static 各一行）
-& $env:VCPKG_ROOT\vcpkg.exe list utils
+& $env:VCPKG_ROOT\vcpkg.exe list jyoushitou-utils
 
 # 看完整描述（list 默认截断长文本）
-& $env:VCPKG_ROOT\vcpkg.exe list utils --x-full-desc
+& $env:VCPKG_ROOT\vcpkg.exe list jyoushitou-utils --x-full-desc
 
 # 机器可读的 JSON 输出（版本号、ABI、状态一目了然）
-& $env:VCPKG_ROOT\vcpkg.exe list utils --x-json
+& $env:VCPKG_ROOT\vcpkg.exe list jyoushitou-utils --x-json
 ```
 
-“找”的完整链条是：**ports 目录（端口位置）→ 端口名 `utils`（安装写这个）→
-`find_package(Utils)`（CMake 写这个）**。上位工程只要记住后两个。
+“找”的完整链条是：**ports 目录（端口位置）→ 端口名 `jyoushitou-utils`（安装写这个）→
+`find_package(jyoushitou-utils)`（CMake 写这个）→ 链接 `jyoushitou::Utils`**。上位工程只要记住后两个。
 
 ### 4. 日常更新：改了 Utils 代码后怎么让 vcpkg 里的包也更新
 
@@ -238,10 +254,10 @@ cmake --build build\build-x64 --config Release
 ctest --test-dir build\build-x64 -C Release --output-on-failure
 
 # 2) 卸载旧包（关键一步：让 vcpkg 忘掉“已安装”这个状态）
-& $env:VCPKG_ROOT\vcpkg.exe remove utils --triplet x64-windows
+& $env:VCPKG_ROOT\vcpkg.exe remove jyoushitou-utils --triplet x64-windows
 
 # 3) 重新安装（必须带 --no-binarycaching，否则会从二进制缓存里恢复旧包）
-& $env:VCPKG_ROOT\vcpkg.exe install utils --no-binarycaching `
+& $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --no-binarycaching `
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports --triplet x64-windows
 ```
 
@@ -262,19 +278,19 @@ Select-String -Path "$env:VCPKG_ROOT\installed\x64-windows\bin\Utils.dll" -Patte
 cmake --build build --config Release
 ```
 
-**改了版本号时**（比如发布 1.1.0）：同步改 `ports/utils/vcpkg.json` 的 `version`，并在
+**改了版本号时**（比如发布 1.1.0）：同步改 `ports/jyoushitou-utils/vcpkg.json` 的 `version`，并在
 仓库打上 `v1.1.0` 标签，其它机器的 vcpkg 才会去拉新源码；只改 `port-version`
-（`1.0.0#1` 的 `#1`）表示“上游源码没变、只是端口脚本改了”，不会重新下载源码。
+（`1.1.0#1` 的 `#1`）表示“上游源码没变、只是端口脚本改了”，不会重新下载源码。
 
 ### 5. 包名与用法速查
 
 | 项目         | 值                                                           |
 | ------------ | ------------------------------------------------------------ |
-| 端口名       | `utils`                                                      |
-| CMake 查找名 | `find_package(Utils CONFIG REQUIRED)`                        |
-| 链接目标     | `Utils::Utils`                                               |
+| 端口名       | `jyoushitou-utils`                                           |
+| CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`             |
+| 链接目标     | `jyoushitou::Utils`                                          |
 | 头文件       | `#include "Utils.h"`（自动带出 `Message.h`、`UtilsExport.h`） |
-| 端口位置     | `ports/utils/`                                               |
+| 端口位置     | `ports/jyoushitou-utils/`                                               |
 | 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                     |
 | 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）         |
 
@@ -402,7 +418,7 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 | 日志落盘 | 每行 flush（崩溃也不丢） | 每 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 1.0.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 1.1.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成

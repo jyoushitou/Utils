@@ -10,7 +10,7 @@ add_executable(UtilsTests # 定义测试可执行文件：Windows 出 UtilsTests
 ) # add_executable 结束
 
 target_link_libraries(UtilsTests PRIVATE # 链接依赖：PRIVATE 表示只给测试用，不向外传导
-    Utils::Utils # 库目标：同仓库内用别名目标，静态库 / 动态库都适用，无需区分
+    jyoushitou::Utils # 库目标：同仓库内用别名目标，静态库 / 动态库都适用，无需区分
     Threads::Threads # 线程库：测试里用到线程相关接口时保证能链接（与库本体保持一致）
 ) # 链接依赖结束
 

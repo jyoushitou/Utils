@@ -1,0 +1,18 @@
+# =============================================================================
+#  jyoushitou-utils 包配置模板（逐行注释版）
+# -----------------------------------------------------------------------------
+#  使用方写下 find_package(jyoushitou-utils CONFIG REQUIRED) 时，CMake 会找到并
+#  执行本模板生成的 jyoushitou-utils-config.cmake，从而拿到导入目标 jyoushitou::Utils。
+#  @PACKAGE_INIT@ 之类的 @变量@ 由 configure_package_config_file() 在配置期替换。
+# =============================================================================
+
+@PACKAGE_INIT@ # 展开成标准前缀：定义 PACKAGE_PREFIX_DIR，并提供 set_and_check 等宏
+
+include(CMakeFindDependencyMacro) # 引入 find_dependency 宏：找不到依赖时能给出清晰原因
+
+find_dependency(Threads) # 传递依赖必须先找一次：jyoushitou::Utils 以 PUBLIC 链接了 Threads::Threads
+
+include("${CMAKE_CURRENT_LIST_DIR}/jyoushitou-utils-targets.cmake") # 加载导出目标：其中定义了 jyoushitou::Utils
+
+# 说明：本包没有可选组件，故不调用 check_required_components()；
+#       且包名含连字符，避免该宏生成带连字符的变量名时出现兼容问题。
