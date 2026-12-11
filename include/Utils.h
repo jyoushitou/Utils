@@ -11,6 +11,7 @@
 
 #include "ServiceID.h"
 #include "StringUtils.h"
+#include "Callback.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -86,12 +87,6 @@ namespace Utils
     /// @note
     namespace Exit
     {
-        /// @brief      注册停止回调
-        /// @details    注册退出时需要回调的停止服务函数
-        /// @param[in] cb 停止服务的回调函数
-        /// @note
-        Utils_API void registerStopCallback(std::function<void()> cb);
-
         /// @brief      统一退出函数
         /// @details    执行优雅退出的完整流程
         /// @warning    应保证在退出过程中不被重复调用

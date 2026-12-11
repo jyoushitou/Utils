@@ -397,6 +397,39 @@ void testStringHelpers()
     std::cout << "===================" << std::endl;
 }
 
+/// @brief 测试回调模块：注册、计数、触发、清空
+void testCallbackModule()
+{
+    std::cout << "===================" << std::endl;
+    std::cout << "This test of callback module" << std::endl;
+    std::cout << "===================" << std::endl;
+
+    Utils::Callback::clearStopCallbacks();
+    Check(Utils::Callback::stopCallbackCount() == 0, "清空后回调数为 0");
+
+    int firstCount = 0;
+    int secondCount = 0;
+    Utils::Callback::registerStopCallback([&firstCount]() { ++firstCount; });
+    Utils::Callback::registerStopCallback([&secondCount]() { ++secondCount; });
+    Check(Utils::Callback::stopCallbackCount() == 2, "注册 2 个停止回调");
+
+    Utils::Callback::invokeStopCallbacks();
+    Check(firstCount == 1 && secondCount == 1, "两个回调各执行一次");
+
+    Utils::Callback::invokeStopCallbacks();
+    Check(firstCount == 2 && secondCount == 2, "再次触发会重新执行");
+
+    Utils::Callback::registerStopCallback(nullptr);
+    Check(Utils::Callback::stopCallbackCount() == 2, "空回调被忽略");
+
+    Utils::Callback::clearStopCallbacks();
+    Check(Utils::Callback::stopCallbackCount() == 0, "清空后回调数为 0");
+
+    std::cout << "===================" << std::endl;
+    std::cout << "callback module test over" << std::endl;
+    std::cout << "===================" << std::endl;
+}
+
 void testTime()
 {
     std::cout << "===================" << std::endl;
@@ -476,7 +509,7 @@ void testExit()
     std::cout << "This test of exit in Utils" << std::endl;
     std::cout << "===================" << std::endl;
 
-    Utils::Exit::registerStopCallback([]() { Utils::Out::outMsg("收到退出信号，开始清理资源..."); });
+    Utils::Callback::registerStopCallback([]() { Utils::Out::outMsg("收到退出信号，开始清理资源..."); });
 
     // 主线程在此阻塞，直到收到系统退出信号或外部调用 recviceExit()
     Utils::Exit::waitExit();
@@ -523,6 +556,7 @@ int main()
     testServiceConfig();
     testServiceIDModule();
     testStringHelpers();
+    testCallbackModule();
     testLogging();
 
     std::cout << "===================" << std::endl;
@@ -542,6 +576,7 @@ int main()
         std::cout << "7.Test logging" << std::endl;
         std::cout << "8.Test ServiceID module" << std::endl;
         std::cout << "9.Test string helpers" << std::endl;
+        std::cout << "10.Test callback" << std::endl;
         int key = 0;
         std::cin >> key;
         switch (key)
@@ -592,6 +627,11 @@ int main()
         case 9:
         {
             testStringHelpers();
+            break;
+        }
+        case 10:
+        {
+            testCallbackModule();
             break;
         }
         default:

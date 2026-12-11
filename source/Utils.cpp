@@ -456,25 +456,6 @@ namespace Utils
         inline bool exit_signaled = false;
 #endif
 
-        /// @brief      停止回调列表
-        /// @details    保存所有已注册的停止回调
-        /// @note
-        inline std::vector<std::function<void()>> stop_callbacks;
-        /// @brief      回调互斥锁
-        /// @details    保护停止回调列表的互斥锁
-        /// @note
-        inline std::mutex callbacks_mutex;
-
-        /// @brief      注册停止回调
-        /// @details    注册退出时需要回调的停止服务函数
-        /// @param[in] cb 停止服务的回调函数
-        /// @note
-        void registerStopCallback(std::function<void()> cb)
-        {
-            std::lock_guard<std::mutex> lock(callbacks_mutex);
-            stop_callbacks.push_back(std::move(cb));
-        }
-
         /// @brief      统一退出函数
         /// @details    执行优雅退出的完整流程
         /// @warning    应保证在退出过程中不被重复调用
@@ -492,17 +473,8 @@ namespace Utils
 
                 running = false;
 
-                // 遍历所有已注册的停止回调（每个服务只注册一个汇总回调）
-                std::vector<std::function<void()>> callbacks;
-                {
-                    std::lock_guard<std::mutex> lock(callbacks_mutex);
-                    callbacks = stop_callbacks;
-                }
-                for (auto& cb : callbacks)
-                {
-                    if (cb)
-                        cb();
-                }
+                // 依次执行 Utils::Callback 中注册的停止回调
+                Callback::invokeStopCallbacks();
 
                 // 退出前把日志缓冲区落盘并关闭，避免最后几行丢失
                 File::flushLog();

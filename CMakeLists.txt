@@ -27,10 +27,10 @@ cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、Ge
 #   · 不兼容的大改：第一位 +1，由人工判断
 # 改动这里后必须同步两处，否则 vcpkg 包与库内自述版本会不一致：
 #   1) ports/jyoushitou-utils/vcpkg.json 的 "version"
-#   2) 提交后打标签：git tag v2.1.0
+#   2) 提交后打标签：git tag v2.2.0
 
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 2.1.0 # 项目版本号（v2.1.0：字符串工具迁入 Utils::String 并新增 trim/normalizeKey/unquote/equalsIgnoreCase）
+    VERSION 2.2.0 # 项目版本号（v2.2.0：停止回调注册独立到 Utils::Callback）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
@@ -83,6 +83,7 @@ endif() # 顶层专属设置结束
 # 2. 目标定义
 # -----------------------------------------------------------------------------
 set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 IDE 分组与安装
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Callback.h # 回调注册与触发：停止回调
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID与配置：枚举、名称转换、service.txt 读取
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ReturnCode.h # 服务业务返回码枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/StringUtils.h # 字符串处理：trim / normalize / unquote / 分词
@@ -90,6 +91,7 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
 ) # 公开头文件列表结束
 
 set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Callback.cpp # 回调注册实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库主实现：I/O、时间、日志、优雅退出
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID.cpp # 服务ID模块实现：名称转换与按名反查
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现
