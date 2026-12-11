@@ -17,7 +17,7 @@
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v2.0.1**：
+格式 `v主版本.功能版本.修复版本`，当前 **v2.1.0**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -39,9 +39,11 @@ Utils/
 ├─ include/                    # 公开头文件（会被安装）
 │  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
+│  ├─ StringUtils.h                 # 字符串工具：TrimCopy / NormalizeKey / Unquote / EqualsIgnoreCase / split
 │  └─ Utils.h                  # 库主头文件
 ├─ source/                     # 实现（不安装）
 │  ├─ ServiceID.cpp            # 服务ID模块实现
+│  ├─ StringUtils.cpp               # 字符串工具实现
 │  └─ Utils.cpp                # 主实现：I/O、时间、日志、优雅退出
 ├─ tests/                      # 单元测试（CTest）
 │  ├─ CMakeLists.txt
@@ -128,7 +130,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
 | 测试程序         | `build/tests/Release/UtilsTests.exe`             |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                    |
-| 复制的公开头文件 | `build/include/ServiceID.h`、`ReturnCode.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -182,8 +184,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.0.1 标签构建
-# （需先打好 v2.0.1 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.1.0 标签构建
+# （需先打好 v2.1.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -291,7 +293,7 @@ cmake --build build --config Release
 | 端口名       | `jyoushitou-utils`                                           |
 | CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`             |
 | 链接目标     | `jyoushitou::Utils`                                          |
-| 头文件       | `#include "Utils.h"`（自动带出 `ServiceID.h`、`UtilsExport.h`） |
+| 头文件       | `#include "Utils.h"`（自动带出 `ServiceID.h`、`StringUtils.h`、`UtilsExport.h`） |
 | 端口位置     | `ports/jyoushitou-utils/`                                               |
 | 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                     |
 | 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）         |
@@ -422,7 +424,7 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 | 日志落盘 | 每行 flush（崩溃也不丢） | 每 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 2.0.1 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 2.1.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
@@ -447,7 +449,7 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库主头文件（会自动包含 ServiceID.h 与 UtilsExport.h）
+#include "Utils.h"   // 库主头文件（会自动包含 ServiceID.h、StringUtils.h 与 UtilsExport.h）
 
 int main()
 {
@@ -504,7 +506,7 @@ int main()
 
 | 类别       | 来源                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/ServiceID.h`、`include/ReturnCode.h`、`include/Utils.h` |
+| 公开头文件 | `include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
 
@@ -521,6 +523,7 @@ myapp/
 ├─ include/                # 直接把 build/include 整个目录拷贝过来即可
 │  ├─ ServiceID.h
 │  ├─ ReturnCode.h
+│  ├─ StringUtils.h
 │  ├─ Utils.h
 │  └─ UtilsExport.h        # 构建时自动生成于 build/include
 ├─ lib/
@@ -557,7 +560,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调、退出等待      |
 | 文件     | `Utils::File`   | 文件读写、日志文件管理（`flushLog` / `closeLog` / `currentLogFile`） |
 | 输出     | `Utils::Out`    | 分级日志（`outDebug/outMsg/outWarn/outErr`）、级别与控制台开关、并发安全输出 |
-| 字符串   | `Utils::String` | 字符串分词等工具                  |
+| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `EqualsIgnoreCase` / `split` |
 
 ## 许可证
 

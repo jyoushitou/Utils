@@ -10,6 +10,7 @@
 #include <functional>
 
 #include "ServiceID.h"
+#include "StringUtils.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -236,23 +237,6 @@ namespace Utils
         /// @brief      立即把日志刷入磁盘（等价于 File::flushLog()）
         Utils_API void flush();
     } // namespace Out
-
-    /// @namespace  String
-    /// @brief      字符串子模块
-    /// @details    提供字符串分词等相关工具
-    /// @note
-    namespace String
-    {
-        /// @brief      数据分词
-        /// @details    按指定分隔符切分字符串，默认以 | 为区分
-        /// @param[in] str  待切分的字符串
-        /// @param[in] post 起始位置
-        /// @param[in] c    分隔字符
-        /// @return     切分后的字符串集合
-        /// @warning    分隔符参数默认值存在书写问题，使用前请确认
-        /// @note
-        Utils_API std::vector<std::string> split(const std::string& str = "", const int& post = 0, const char& c = '|');
-    } // namespace String
 
     /// @brief      初始化
     /// @details    初始化控制台，并注册退出相关的回调

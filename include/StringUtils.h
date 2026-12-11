@@ -1,0 +1,49 @@
+﻿/// @file        String.h
+/// @brief       字符串处理
+/// @author      jyoushitou
+/// @date        2026-12-11
+/// @copyright   Copyright (c) 2026
+
+#pragma once
+
+#include <string>
+#include <string_view>
+#include <vector>
+
+// 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
+// 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
+#include "UtilsExport.h"
+
+namespace Utils::String
+{
+    /// @brief      去掉首尾空白
+    /// @param[in]  text 原文本
+    /// @return     去掉首尾空白后的副本（\r 也视为空白，兼容 Windows 换行）
+    Utils_API std::string TrimCopy(const std::string& text);
+
+    /// @brief      规范化键名
+    /// @details    转小写，并去掉空格、制表符、下划线、连字符
+    /// @param[in]  key 原始键名，如 "Service_ID"
+    /// @return     规范化后的键名，如 "serviceid"
+    Utils_API std::string NormalizeKey(const std::string& key);
+
+    /// @brief      去掉值两端的成对引号
+    /// @param[in]  value 原始值（可带首尾空白）
+    /// @return     去引号后的值（没有引号则只去首尾空白）
+    Utils_API std::string Unquote(const std::string& value);
+
+    /// @brief      忽略大小写的 ASCII 比较
+    /// @param[in]  left  左值
+    /// @param[in]  right 右值
+    /// @return     长度与内容（忽略大小写）都相同时返回 true
+    Utils_API bool EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
+
+    /// @brief      数据分词
+    /// @details    按指定分隔符切分字符串，默认以 | 为区分
+    /// @param[in]  str  待切分的字符串
+    /// @param[in]  post 起始位置（负数按 0 处理）
+    /// @param[in]  c    分隔字符
+    /// @return     切分后的字符串集合（含末尾空段）
+    /// @note       最后一个分隔符之后的词也会加入结果
+    Utils_API std::vector<std::string> split(const std::string& str = "", const int& post = 0, const char& c = '|');
+} // namespace Utils::String

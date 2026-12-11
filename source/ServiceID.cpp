@@ -27,6 +27,8 @@
 #include <unistd.h>
 #endif
 
+#include "StringUtils.h"
+
 namespace Utils::ServiceID
 {
     namespace
@@ -36,12 +38,12 @@ namespace Utils::ServiceID
         /// @note 多线程访问需要加锁，故用函数内静态对象（C++11 起初始化是线程安全的）
         struct ServiceState
         {
-            std::mutex mtx;                 ///< 保护下面各字段
-            Id id = Id::Test; ///< 配置里读到的编号
-            std::string name;               ///< 配置里的服务名（空表示未显式配置）
-            std::string file;               ///< 最近一次成功读取的文件
-            std::string error;              ///< 最近一次失败原因
-            bool loaded = false;            ///< 是否已有成功加载的配置
+            std::mutex mtx;      ///< 保护下面各字段
+            Id id = Id::Test;    ///< 配置里读到的编号
+            std::string name;    ///< 配置里的服务名（空表示未显式配置）
+            std::string file;    ///< 最近一次成功读取的文件
+            std::string error;   ///< 最近一次失败原因
+            bool loaded = false; ///< 是否已有成功加载的配置
         };
 
         /// @brief 取全局状态对象
@@ -50,24 +52,6 @@ namespace Utils::ServiceID
         {
             static ServiceState state;
             return state;
-        }
-
-        /// @brief 去掉首尾空白
-        /// @param[in] text 原文本
-        /// @return 去掉首尾空白后的副本（\r 也视为空白，兼容 Windows 换行）
-        std::string TrimCopy(const std::string& text)
-        {
-            std::size_t begin = 0;
-            while (begin < text.size() && std::isspace(static_cast<unsigned char>(text[begin])) != 0)
-            {
-                ++begin;
-            }
-            std::size_t end = text.size();
-            while (end > begin && std::isspace(static_cast<unsigned char>(text[end - 1])) != 0)
-            {
-                --end;
-            }
-            return text.substr(begin, end - begin);
         }
 
         /// @brief 判断是否普通文件
@@ -112,7 +96,7 @@ namespace Utils::ServiceID
         /// @note 与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
         bool ParseIntStrict(const std::string& text, long& value)
         {
-            const std::string trimmed = TrimCopy(text);
+            const std::string trimmed = Utils::String::TrimCopy(text);
             if (trimmed.empty())
             {
                 return false;
@@ -156,39 +140,6 @@ namespace Utils::ServiceID
             }
             value = parsed;
             return true;
-        }
-
-        /// @brief 规范化配置键名
-        /// @param[in] key 原始键名，如 "Service_ID"
-        /// @return 小写并去掉空格/制表符/下划线/连字符后的键名，如 "serviceid"
-        std::string NormalizeKey(const std::string& key)
-        {
-            std::string normalized;
-            normalized.reserve(key.size());
-            for (const char ch : key)
-            {
-                const unsigned char c = static_cast<unsigned char>(ch);
-                if (c == ' ' || c == '\t' || c == '_' || c == '-')
-                {
-                    continue;
-                }
-                normalized += static_cast<char>(std::tolower(c));
-            }
-            return normalized;
-        }
-
-        /// @brief 去掉值两端的成对引号
-        /// @param[in] value 原始值
-        /// @return 去引号后的值（没有引号则只去首尾空白）
-        std::string Unquote(const std::string& value)
-        {
-            std::string trimmed = TrimCopy(value);
-            if (trimmed.size() >= 2 && ((trimmed.front() == '"' && trimmed.back() == '"') ||
-                                        (trimmed.front() == '\'' && trimmed.back() == '\'')))
-            {
-                trimmed = trimmed.substr(1, trimmed.size() - 2);
-            }
-            return trimmed;
         }
 
         /// @brief 按默认顺序查找配置文件
@@ -255,7 +206,7 @@ namespace Utils::ServiceID
                     }
                 }
 
-                std::string text = TrimCopy(line);
+                std::string text = Utils::String::TrimCopy(line);
                 if (text.empty() || text[0] == '#' || text[0] == ';' ||
                     (text.size() >= 2 && text[0] == '/' && text[1] == '/'))
                 {
@@ -267,17 +218,17 @@ namespace Utils::ServiceID
                 const std::size_t assignPos = text.find_first_of("=:");
                 if (assignPos != std::string::npos)
                 {
-                    key = TrimCopy(text.substr(0, assignPos));
-                    value = TrimCopy(text.substr(assignPos + 1));
+                    key = Utils::String::TrimCopy(text.substr(0, assignPos));
+                    value = Utils::String::TrimCopy(text.substr(assignPos + 1));
                 }
 
                 // 行尾注释：`id = 11   # 用户服务` 只取 `11`
                 const std::size_t commentPos = value.find(" #");
                 if (commentPos != std::string::npos)
                 {
-                    value = TrimCopy(value.substr(0, commentPos));
+                    value = Utils::String::TrimCopy(value.substr(0, commentPos));
                 }
-                value = Unquote(value);
+                value = Utils::String::Unquote(value);
 
                 if (value.empty() && !key.empty())
                 {
@@ -286,7 +237,7 @@ namespace Utils::ServiceID
 
                 if (!key.empty())
                 {
-                    const std::string normalized = NormalizeKey(key);
+                    const std::string normalized = Utils::String::NormalizeKey(key);
                     if (normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
                         normalized == "number" || normalized == "num" || normalized == "code" ||
                         normalized == "servicecode")
@@ -457,29 +408,7 @@ namespace Utils::ServiceID
         // 遍历
         for (const Id candidate : kAllServiceIDs)
         {
-            const std::string_view candidateName = ServiceName(candidate);
-            if (candidateName.size() != name.size())
-            {
-                continue;
-            }
-
-            bool same = true;
-            for (std::size_t i = 0; i < name.size(); ++i)
-            {
-                const unsigned char left = static_cast<unsigned char>(candidateName[i]);
-                const unsigned char right = static_cast<unsigned char>(name[i]);
-                const unsigned char lowerLeft =
-                    (left >= 'A' && left <= 'Z') ? static_cast<unsigned char>(left - 'A' + 'a') : left;
-                const unsigned char lowerRight =
-                    (right >= 'A' && right <= 'Z') ? static_cast<unsigned char>(right - 'A' + 'a') : right;
-                if (lowerLeft != lowerRight)
-                {
-                    same = false;
-                    break;
-                }
-            }
-
-            if (same)
+            if (Utils::String::EqualsIgnoreCase(ServiceName(candidate), name))
             {
                 id = candidate;
                 return true;

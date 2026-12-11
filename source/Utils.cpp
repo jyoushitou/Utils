@@ -855,45 +855,4 @@ namespace Utils
         }
     } // namespace Out
 
-    /// @namespace  String
-    /// @brief      字符串子模块
-    /// @details    提供字符串分词等相关工具
-    /// @note
-    namespace String
-    {
-        /// @brief      数据分词
-        /// @details    按指定分隔符切分字符串
-        /// @param[in] str  待切分的字符串
-        /// @param[in] post 起始位置
-        /// @param[in] c    分隔字符
-        /// @return     切分后的字符串集合
-        /// @warning    当前函数体为空，尚未实现
-        /// @note
-        std::vector<std::string> split(const std::string& str, const int& post, const char& c)
-        {
-            std::vector<std::string> returnVector;
-            std::string temp;
-
-            // post 作为起始位置：负数按 0 处理，避免 signed/unsigned 混用
-            const std::size_t start = (post > 0) ? static_cast<std::size_t>(post) : 0;
-
-            for (std::size_t i = start; i < str.size(); ++i)
-            {
-                if (str[i] == c)
-                {
-                    returnVector.push_back(temp);
-                    temp.clear();
-                }
-                else
-                {
-                    temp += str[i];
-                }
-            }
-
-            // 收尾：最后一个分隔符之后的词也要加入
-            returnVector.push_back(temp);
-            return returnVector;
-        }
-
-    } // namespace String
 } // namespace Utils

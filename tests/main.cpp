@@ -369,6 +369,34 @@ void testServiceIDModule()
     std::cout << "===================" << std::endl;
 }
 
+/// @brief 测试字符串工具：trim / normalizeKey / unquote / 忽略大小写比较 / 分词
+void testStringHelpers()
+{
+    std::cout << "===================" << std::endl;
+    std::cout << "This test of string helpers" << std::endl;
+    std::cout << "===================" << std::endl;
+
+    using namespace Utils::String;
+
+    Check(TrimCopy("  hi \r\n") == "hi", "TrimCopy 去掉首尾空白（含 CRLF）");
+    Check(TrimCopy("") == "", "TrimCopy 空串返回空串");
+    Check(NormalizeKey("Service_ID ") == "serviceid", "NormalizeKey 去分隔符并转小写");
+    Check(Unquote("\"User\"") == "User", "Unquote 去掉双引号");
+    Check(Unquote("'x'") == "x", "Unquote 去掉单引号");
+    Check(Unquote("  plain ") == "plain", "Unquote 无引号时去空白");
+    Check(EqualsIgnoreCase("uSeR", "User"), "EqualsIgnoreCase 忽略大小写");
+    Check(!EqualsIgnoreCase("User", "Users"), "EqualsIgnoreCase 长度不同返回 false");
+
+    const auto parts = split("a|b||c", 0, '|');
+    Check(parts.size() == 4 && parts[0] == "a" && parts[1] == "b" && parts[2].empty() && parts[3] == "c",
+          "split 正确保留空段");
+    Check(split("").size() == 1, "split 空串返回一个空段");
+
+    std::cout << "===================" << std::endl;
+    std::cout << "string helpers test over" << std::endl;
+    std::cout << "===================" << std::endl;
+}
+
 void testTime()
 {
     std::cout << "===================" << std::endl;
@@ -494,6 +522,7 @@ int main()
     // 启动即跑一遍自动化用例：ctest 无需交互就能发现回归
     testServiceConfig();
     testServiceIDModule();
+    testStringHelpers();
     testLogging();
 
     std::cout << "===================" << std::endl;
@@ -512,6 +541,7 @@ int main()
         std::cout << "6.Test service config" << std::endl;
         std::cout << "7.Test logging" << std::endl;
         std::cout << "8.Test ServiceID module" << std::endl;
+        std::cout << "9.Test string helpers" << std::endl;
         int key = 0;
         std::cin >> key;
         switch (key)
@@ -557,6 +587,11 @@ int main()
         case 8:
         {
             testServiceIDModule();
+            break;
+        }
+        case 9:
+        {
+            testStringHelpers();
             break;
         }
         default:
