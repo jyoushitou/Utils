@@ -27,10 +27,10 @@ cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、Ge
 #   · 不兼容的大改：第一位 +1，由人工判断
 # 改动这里后必须同步两处，否则 vcpkg 包与库内自述版本会不一致：
 #   1) ports/jyoushitou-utils/vcpkg.json 的 "version"
-#   2) 提交后打标签：git tag v1.1.0
+#   2) 提交后打标签：git tag v2.0.1
 
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 1.1.0 # 项目版本号（当前 v1.1.0：新增 service.txt 配置 + 分级并发日志）
+    VERSION 2.0.1 # 项目版本号（v2.0.1：修复 ServiceID 枚举与命名空间同名导致的类型解析问题）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
@@ -83,12 +83,14 @@ endif() # 顶层专属设置结束
 # 2. 目标定义
 # -----------------------------------------------------------------------------
 set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 IDE 分组与安装
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/Message.h # 服务ID（ServiceID）定义与名称转换
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID与配置：枚举、名称转换、service.txt 读取
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ReturnCode.h # 服务业务返回码枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Utils.h # 库主头文件：I/O、时间、文件、优雅退出
 ) # 公开头文件列表结束
 
 set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库的唯一实现源文件（含 serviceID 的定义）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库主实现：I/O、时间、日志、优雅退出
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID.cpp # 服务ID模块实现：名称转换与按名反查
 ) # 源文件列表结束
 
 add_library(Utils # 定义库目标 Utils：BUILD_SHARED_LIBS 与 vcpkg 都通过它识别库名与产物名
@@ -114,7 +116,7 @@ endif() # 静态宏结束
 
 target_include_directories(Utils # 设置目标 Utils 的头文件搜索路径
     PUBLIC # PUBLIC：既作用于库自身，也会传导给使用方
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> # 构建期：源码树里的公开头（Message.h / Utils.h）
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include> # 构建期：源码树里的公开头（ServiceID.h / Utils.h）
     $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include> # 构建期：生成的导出宏头 UtilsExport.h
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}> # 安装后：相对安装前缀的 include 目录，会被写进导出目标
 ) # 头文件路径结束

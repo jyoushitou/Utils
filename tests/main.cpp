@@ -1,4 +1,5 @@
 ﻿#include "Utils.h"
+#include "ServiceID.h" // 2.0 起服务ID统一在 Utils::ServiceID 命名空间（不再有 Message.h 与全局枚举）
 #include <iostream>
 #include <atomic>
 #include <fstream>
@@ -9,9 +10,9 @@
 #include <regex>
 #include <vector>
 
-// Utils::serviceID 由库本体（source/Utils.cpp）定义并导出，这里不再重复定义，
+// Utils::ServiceID::serviceID 由库本体（source/ServiceID.cpp）定义并导出，这里不再重复定义，
 // 否则静态库链接会出现重复符号、动态库链接会出现 C4273 链接不一致。
-// 测试里按需改值即可： Utils::serviceID = ServiceID::Test;
+// 测试里按需改值即可： Utils::ServiceID::serviceID = Utils::ServiceID::Test;
 
 // ── 自动化用例：微服务编号从 service.txt 读取 ──────────────────────────────
 // 用显式计数代替 assert，保证 Release（NDEBUG）下也真正参与校验
@@ -50,46 +51,46 @@ void testServiceConfig()
     std::cout << "===================" << std::endl;
 
     const std::string caseFile = "service-case.txt";          // 用例专用临时文件
-    const std::string defaultFile = Utils::kServiceConfigFile; // 默认文件名 service.txt
+    const std::string defaultFile = Utils::ServiceID::kServiceConfigFile; // 默认文件名 service.txt
 
     // 1) 标准 key=value（配置里自定义名字）
     WriteTextFile(caseFile, "# 微服务编号\nid = 21\nname = Payment\n");
-    Check(Utils::loadServiceConfig(caseFile), "读取 id=21 name=Payment");
-    Check(static_cast<int>(Utils::serviceID.load()) == 21, "全局 serviceID 更新为 21");
-    Check(Utils::serviceName() == "Payment", "serviceName() 返回配置名 Payment");
-    Check(Utils::currentServiceConfig().fromFile, "currentServiceConfig().fromFile 为 true");
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "读取 id=21 name=Payment");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 21, "全局 serviceID 更新为 21");
+    Check(Utils::ServiceID::serviceName() == "Payment", "serviceName() 返回配置名 Payment");
+    Check(Utils::ServiceID::currentServiceConfig().fromFile, "currentServiceConfig().fromFile 为 true");
 
     // 2) 冒号分隔 + 下划线键名 + 行尾注释
     WriteTextFile(caseFile, "service_id: 9   # 服务控制台\nservice-name = ServiceConsole\n");
-    Check(Utils::loadServiceConfig(caseFile), "读取 service_id=9 / service-name=ServiceConsole");
-    Check(static_cast<int>(Utils::serviceID.load()) == 9 && Utils::serviceName() == "ServiceConsole",
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "读取 service_id=9 / service-name=ServiceConsole");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 9 && Utils::ServiceID::serviceName() == "ServiceConsole",
           "编号 9 名称 ServiceConsole");
 
     // 3) 只写一行数字
     WriteTextFile(caseFile, "12\n");
-    Check(Utils::loadServiceConfig(caseFile), "只写一行数字 12");
-    Check(static_cast<int>(Utils::serviceID.load()) == 12, "编号解析为 12");
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "只写一行数字 12");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 12, "编号解析为 12");
 
     // 4) 只写一行内置服务名
     WriteTextFile(caseFile, "Blog\n");
-    Check(Utils::loadServiceConfig(caseFile), "只写一行名字 Blog");
-    Check(static_cast<int>(Utils::serviceID.load()) == 13 && Utils::serviceName() == "Blog",
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "只写一行名字 Blog");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 13 && Utils::ServiceID::serviceName() == "Blog",
           "名字 Blog 自动推出编号 13");
 
     // 5) UTF-8 BOM + CRLF（记事本保存的典型形态）
     WriteTextFile(caseFile, "\xEF\xBB\xBFid = 3\r\nname = Registry\r\n");
-    Check(Utils::loadServiceConfig(caseFile), "带 BOM 与 CRLF 的文件");
-    Check(static_cast<int>(Utils::serviceID.load()) == 3 && Utils::serviceName() == "Registry",
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "带 BOM 与 CRLF 的文件");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 3 && Utils::ServiceID::serviceName() == "Registry",
           "编号 3 名称 Registry");
 
     // 6) 文件不存在：返回 false，且不改变已有编号
-    Check(!Utils::loadServiceConfig("no-such-service.txt"), "文件不存在时返回 false");
-    Check(static_cast<int>(Utils::serviceID.load()) == 3, "失败时保持原编号 3");
+    Check(!Utils::ServiceID::loadServiceConfig("no-such-service.txt"), "文件不存在时返回 false");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 3, "失败时保持原编号 3");
 
     // 7) 非法内容：返回 false，且不改变已有编号
     WriteTextFile(caseFile, "id = abc\n");
-    Check(!Utils::loadServiceConfig(caseFile), "非法编号返回 false");
-    Check(static_cast<int>(Utils::serviceID.load()) == 3, "非法内容时保持原编号 3");
+    Check(!Utils::ServiceID::loadServiceConfig(caseFile), "非法编号返回 false");
+    Check(static_cast<int>(Utils::ServiceID::serviceID.load()) == 3, "非法内容时保持原编号 3");
 
     // 8) 默认搜索：当前目录下的 service.txt（临时创建，测完恢复现场）
     const bool hadDefault = std::filesystem::exists(defaultFile);
@@ -99,8 +100,8 @@ void testServiceConfig()
         std::filesystem::rename(defaultFile, backupFile);
     }
     WriteTextFile(defaultFile, "id = 11\n");
-    Check(Utils::loadServiceConfig(), "留空路径时自动找到 service.txt");
-    Check(Utils::currentServiceConfig().file == defaultFile, "默认搜索命中当前目录的 service.txt");
+    Check(Utils::ServiceID::loadServiceConfig(), "留空路径时自动找到 service.txt");
+    Check(Utils::ServiceID::currentServiceConfig().file == defaultFile, "默认搜索命中当前目录的 service.txt");
     std::filesystem::remove(defaultFile);
     if (hadDefault)
     {
@@ -109,17 +110,17 @@ void testServiceConfig()
 
     // 9) 枚举里没有的微服务：编号与名字都来自配置
     WriteTextFile(caseFile, "id = 101\nname = PaymentGateway\n");
-    Check(Utils::loadServiceConfig(caseFile), "自定义编号 101 / 自定义名字 PaymentGateway");
-    Check(Utils::serviceName() == "PaymentGateway", "日志显示配置里的自定义服务名");
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "自定义编号 101 / 自定义名字 PaymentGateway");
+    Check(Utils::ServiceID::serviceName() == "PaymentGateway", "日志显示配置里的自定义服务名");
 
     // 10) 未知编号且没写名字：兜底显示 ID:<编号>
     WriteTextFile(caseFile, "102\n");
-    Check(Utils::loadServiceConfig(caseFile), "未知编号 102 只写数字");
-    Check(Utils::serviceName() == "ID:102", "未知编号兜底显示为 ID:102");
+    Check(Utils::ServiceID::loadServiceConfig(caseFile), "未知编号 102 只写数字");
+    Check(Utils::ServiceID::serviceName() == "ID:102", "未知编号兜底显示为 ID:102");
 
     // 清理临时文件，编号恢复默认
     std::filesystem::remove(caseFile);
-    Utils::serviceID = ServiceID::Test;
+    Utils::ServiceID::serviceID = Utils::ServiceID::Test;
 
     std::cout << (g_failedCount == 0 ? "service config: all cases passed"
                                      : "service config: some cases failed")
@@ -253,8 +254,8 @@ void testLogging()
         readers.emplace_back([&stopReaders]() {
             while (!stopReaders.load())
             {
-                (void)Utils::serviceName();
-                (void)Utils::currentServiceConfig();
+                (void)Utils::ServiceID::serviceName();
+                (void)Utils::ServiceID::currentServiceConfig();
                 std::this_thread::yield();
             }
         });
@@ -341,6 +342,30 @@ void testLogging()
 
     std::cout << "===================" << std::endl;
     std::cout << "logging test over" << std::endl;
+    std::cout << "===================" << std::endl;
+}
+
+/// @brief 测试 ServiceID 模块：名称转换、按名反查、登记表覆盖
+void testServiceIDModule()
+{
+    std::cout << "===================" << std::endl;
+    std::cout << "This test of ServiceID module" << std::endl;
+    std::cout << "===================" << std::endl;
+
+    using namespace Utils::ServiceID;
+
+    Check(ServiceName(User) == "User", "ServiceName(User) 返回 User");
+    Check(ServiceName(static_cast<Id>(999)).empty(), "未知编号返回空名称");
+    Check((sizeof(kAllServiceIDs) / sizeof(kAllServiceIDs[0])) == 17, "kAllServiceIDs 覆盖 17 个已登记服务");
+
+    Id id = Test;
+    Check(ServiceIDFromName("uSeR", id) && id == User, "按名反查忽略大小写");
+    Check(ServiceIDFromName("Blog", id) && id == Blog, "按名反查 Blog");
+    Check(!ServiceIDFromName("PaymentGateway", id), "未知名称返回 false");
+    Check(!ServiceIDFromName("", id), "空名称返回 false");
+
+    std::cout << "===================" << std::endl;
+    std::cout << "ServiceID module test over" << std::endl;
     std::cout << "===================" << std::endl;
 }
 
@@ -468,6 +493,7 @@ int main()
 
     // 启动即跑一遍自动化用例：ctest 无需交互就能发现回归
     testServiceConfig();
+    testServiceIDModule();
     testLogging();
 
     std::cout << "===================" << std::endl;
@@ -485,6 +511,7 @@ int main()
         std::cout << "5.Test string" << std::endl;
         std::cout << "6.Test service config" << std::endl;
         std::cout << "7.Test logging" << std::endl;
+        std::cout << "8.Test ServiceID module" << std::endl;
         int key = 0;
         std::cin >> key;
         switch (key)
@@ -525,6 +552,11 @@ int main()
         case 7:
         {
             testLogging();
+            break;
+        }
+        case 8:
+        {
+            testServiceIDModule();
             break;
         }
         default:

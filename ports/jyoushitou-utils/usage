@@ -9,7 +9,7 @@ jyoushitou-utils 提供 CMake 包配置文件，使用 find_package 即可引入
   - 链接目标为 jyoushitou::Utils，用于和官方库区分
 
 导入目标 jyoushitou::Utils 已自带：
-  - 包含目录（Utils.h / Message.h / UtilsExport.h）
+  - 包含目录（Utils.h / ServiceID.h / UtilsExport.h）
   - C++17 语言标准要求
   - 静态库场景的 Utils_STATIC_DEFINE 宏
   - 线程库依赖 Threads::Threads

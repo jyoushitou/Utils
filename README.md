@@ -11,13 +11,13 @@
 - **文件与日志**：追加、覆写写文件，日志目录自动检查与创建
 - **时间工具**：当前时间戳、时间差计算、格式化时间与日期字符串
 - **优雅退出**：跨平台（Windows 控制台事件 / POSIX 信号）统一退出流程，支持注册停止回调
-- **服务寻址**：`Message.h` 定义全局 `ServiceID` 枚举与名称转换；**编号支持从 `service.txt` 读取，不在代码里写死**
+- **服务寻址**：`ServiceID.h` 的 `Utils::ServiceID` 命名空间统一提供服务ID枚举、名称转换与 `service.txt` 配置读取；**编号支持从文件读取，不在代码里写死**
 - **构建友好**：CMake 一键切换静态库 / 动态库，自动生成导出宏头文件，支持 `install` + `find_package`
 - **开箱即用**：构建的同时自动把「公开头文件 + 生成的导出宏头」复制到库产物同级 `include/`，免安装即可直接引用
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v1.1.0**：
+格式 `v主版本.功能版本.修复版本`，当前 **v2.0.1**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -37,10 +37,12 @@
 Utils/
 ├─ CMakeLists.txt              # 构建脚本
 ├─ include/                    # 公开头文件（会被安装）
-│  ├─ Message.h                # ServiceID 定义与名称转换
+│  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
+│  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
 │  └─ Utils.h                  # 库主头文件
 ├─ source/                     # 实现（不安装）
-│  └─ Utils.cpp
+│  ├─ ServiceID.cpp            # 服务ID模块实现
+│  └─ Utils.cpp                # 主实现：I/O、时间、日志、优雅退出
 ├─ tests/                      # 单元测试（CTest）
 │  ├─ CMakeLists.txt
 │  └─ main.cpp
@@ -126,7 +128,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
 | 测试程序         | `build/tests/Release/UtilsTests.exe`             |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                    |
-| 复制的公开头文件 | `build/include/Message.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/ServiceID.h`、`ReturnCode.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -180,8 +182,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v1.1.0 标签构建
-# （需先打好 v1.1.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.0.1 标签构建
+# （需先打好 v2.0.1 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -278,9 +280,9 @@ Select-String -Path "$env:VCPKG_ROOT\installed\x64-windows\bin\Utils.dll" -Patte
 cmake --build build --config Release
 ```
 
-**改了版本号时**（比如发布 1.1.0）：同步改 `ports/jyoushitou-utils/vcpkg.json` 的 `version`，并在
-仓库打上 `v1.1.0` 标签，其它机器的 vcpkg 才会去拉新源码；只改 `port-version`
-（`1.1.0#1` 的 `#1`）表示“上游源码没变、只是端口脚本改了”，不会重新下载源码。
+**改了版本号时**（比如发布 1.2.0）：同步改 `ports/jyoushitou-utils/vcpkg.json` 的 `version`，并在
+仓库打上 `v1.2.0` 标签，其它机器的 vcpkg 才会去拉新源码；只改 `port-version`
+（`1.2.0#1` 的 `#1`）表示“上游源码没变、只是端口脚本改了”，不会重新下载源码。
 
 ### 5. 包名与用法速查
 
@@ -289,7 +291,7 @@ cmake --build build --config Release
 | 端口名       | `jyoushitou-utils`                                           |
 | CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`             |
 | 链接目标     | `jyoushitou::Utils`                                          |
-| 头文件       | `#include "Utils.h"`（自动带出 `Message.h`、`UtilsExport.h`） |
+| 头文件       | `#include "Utils.h"`（自动带出 `ServiceID.h`、`UtilsExport.h`） |
 | 端口位置     | `ports/jyoushitou-utils/`                                               |
 | 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                     |
 | 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）         |
@@ -299,13 +301,13 @@ cmake --build build --config Release
 | 改动                                       | 原因                                                                                         |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | 公开头文件与含中文的源文件改为 **UTF-8 带 BOM** | 头文件含中文注释且无 BOM 时，MSVC 在 GBK 代码页下会解析错乱，甚至吞掉 `#include`，使用方一编译就报错 |
-| 公开接口补上 `Utils_API` 导出宏（含 `Utils::serviceID`） | `CXX_VISIBILITY_PRESET hidden` + generate_export_header 的语义要求显式导出，否则动态库链接失败 |
+| 公开接口补上 `Utils_API` 导出宏（含 `Utils::ServiceID::serviceID`） | `CXX_VISIBILITY_PRESET hidden` + generate_export_header 的语义要求显式导出，否则动态库链接失败 |
 | `DEBUG_POSTFIX` 置空，Debug / Release 产物同名 | vcpkg 按「同名」打包两种配置，加 `d` 后缀会导致包校验失败；两者由各自目录区分，不会混淆     |
 | `init()` 打印库版本号（`UTILS_VERSION` 宏）  | 一眼确认上位工程链接到的到底是哪一版，排查“包没更新”时非常有用                             |
 
 ## 微服务编号：从 service.txt 读取（不再写死）
 
-每个微服务启动时，`Utils::init()` 会自动读取 `service.txt`，把编号写入全局 `Utils::serviceID`。
+每个微服务启动时，`Utils::init()` 会自动读取 `service.txt`，把编号写入全局 `Utils::ServiceID::serviceID`。
 **同一份可执行文件，换一个 txt 就是另一个服务，不用重新编译。**
 
 ### 文件格式
@@ -337,7 +339,7 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 也可以显式指定路径：
 
 ```cpp
-Utils::loadServiceConfig("D:/deploy/User/service.txt");
+Utils::ServiceID::loadServiceConfig("D:/deploy/User/service.txt");
 ```
 
 > 在 `init()` 之前调用它指定过文件时，`init()` 不会再用默认的 `service.txt` 覆盖。
@@ -349,17 +351,19 @@ Utils::init();                 // 自动加载 service.txt，日志里会打印�
 Utils::Out::outMsg("服务启动"); // 前缀直接是配置里的服务名：[User][INFO]...
 
 // 需要时读取当前配置（例如健康检查接口、启动自检）
-Utils::ServiceConfig cfg = Utils::currentServiceConfig();
+Utils::ServiceID::ServiceConfig cfg = Utils::ServiceID::currentServiceConfig();
 if (!cfg.fromFile)
 {
     Utils::Out::outErr("没读到配置：" + cfg.error);
 }
 ```
 
-`Utils::serviceName()` 的取值优先级：配置里的 `name` → 内置枚举名 → `ID:<编号>`。
+`Utils::ServiceID::serviceName()` 的取值优先级：配置里的 `name` → 内置枚举名 → `ID:<编号>`。
 
-> 兼容旧写法：`Utils::serviceID = RPCGateway;` 仍然有效，但会覆盖配置读取的结果。
-> 想让 txt 生效，就不要再在代码里赋值。
+> **2.0 起为破坏性变更**：不再有全局 `ServiceID` / `Message.h`。旧写法
+> `Utils::serviceID = RPCGateway;` 需改成
+> `Utils::ServiceID::serviceID = Utils::ServiceID::RPCGateway;`；
+> 且代码里的手动赋值会覆盖配置读取的结果，想让 txt 生效就不要赋值。
 
 ## 日志输出（多线程安全 + 低开销）
 
@@ -418,7 +422,7 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 | 日志落盘 | 每行 flush（崩溃也不丢） | 每 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 1.1.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 2.0.1 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
@@ -443,17 +447,17 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库主头文件（会自动包含 Message.h 与 UtilsExport.h）
+#include "Utils.h"   // 库主头文件（会自动包含 ServiceID.h 与 UtilsExport.h）
 
 int main()
 {
     // 1) 初始化：搭建控制台并注册退出相关处理，应在程序早期调用
-    //    同时会从 service.txt 读取微服务编号，写入 Utils::serviceID
+    //    同时会从 service.txt 读取微服务编号，写入 Utils::ServiceID::serviceID
     Utils::init();
 
     // 2) 服务编号已由配置决定，不再写死
     //    确有需要（如单元测试）才手动覆盖：
-    //    Utils::serviceID = ServiceID::Test;
+    //    Utils::ServiceID::serviceID = Utils::ServiceID::Test;
 
     // 3) 统一输出（信息 / 错误 / 网络）
     Utils::Out::outMsg("服务启动");
@@ -488,7 +492,7 @@ int main()
 }
 ```
 
-> 编译时请确保 `UtilsExport.h` 与 `Message.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
+> 编译时请确保 `UtilsExport.h` 与 `ServiceID.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
 
 - 完整示例可以参考tests/main.cpp文件
 
@@ -500,7 +504,7 @@ int main()
 
 | 类别       | 来源                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Message.h`、`include/Utils.h`                                                |
+| 公开头文件 | `include/ServiceID.h`、`include/ReturnCode.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
 
@@ -515,7 +519,8 @@ int main()
 ```
 myapp/
 ├─ include/                # 直接把 build/include 整个目录拷贝过来即可
-│  ├─ Message.h
+│  ├─ ServiceID.h
+│  ├─ ReturnCode.h
 │  ├─ Utils.h
 │  └─ UtilsExport.h        # 构建时自动生成于 build/include
 ├─ lib/
@@ -546,7 +551,8 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 
 | 模块     | 命名空间        | 说明                              |
 | -------- | --------------- | --------------------------------- |
-| 服务标识 | `ServiceID`     | 服务编号与名称；支持从 `service.txt` 读取（`loadServiceConfig` / `currentServiceConfig` / `serviceName`） |
+| 服务标识 | `Utils::ServiceID` | 服务编号与名称；类型名为 `Utils::ServiceID::Id`（避免与命名空间同名），枚举值如 `Utils::ServiceID::User`；提供 `ServiceName` / `ServiceIDFromName` 与 `service.txt` 读取 |
+| 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`） |
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调、退出等待      |
 | 文件     | `Utils::File`   | 文件读写、日志文件管理（`flushLog` / `closeLog` / `currentLogFile`） |

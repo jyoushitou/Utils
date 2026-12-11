@@ -9,7 +9,7 @@
 
 #include <functional>
 
-#include "Message.h"
+#include "ServiceID.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -27,46 +27,6 @@
 
 namespace Utils
 {
-    /// @brief      当前服务器ID
-    /// @details    存储本服务进程的全局唯一ID
-    /// @note       使用原子属性
-    /// @warning    动态库场景必须带导出宏，否则使用方链接时找不到符号
-    extern Utils_API std::atomic<ServiceID> serviceID;
-
-    // ── 微服务编号：从配置文件读取，不在代码里写死 ─────────────────────────────
-
-    /// @brief      默认的服务配置文件名
-    /// @details    放在「当前工作目录」或「可执行文件所在目录」即可被 init() 自动读取
-    /// @note       编号写在文件里，换部署环境只需改文件，不用重新编译
-    inline constexpr const char* kServiceConfigFile = "service.txt";
-
-    /// @brief      服务配置快照
-    /// @details    记录编号从哪个文件读来、当时配置了什么，便于日志输出与排查
-    struct ServiceConfig
-    {
-        ServiceID id = ServiceID::Test; ///< 当前生效的服务编号
-        std::string name;               ///< 配置里的服务名；为空表示未显式配置
-        std::string file;               ///< 实际读取到的配置文件路径；为空表示未读到
-        bool fromFile = false;          ///< 当前生效的编号是否来自配置文件（成功加载过就为 true）
-        std::string error;              ///< 失败原因；成功时为空
-    };
-
-    /// @brief      从配置文件读取服务编号
-    /// @details    读取 id / name 两项并写入全局 serviceID，实现「编号不写死」
-    /// @param[in]  path 配置文件路径；留空则按默认顺序查找
-    /// @return     读取并解析成功返回 true；失败时保持原有编号不变
-    /// @note       默认查找顺序：当前工作目录 → 可执行文件目录 → 可执行文件目录/config
-    Utils_API bool loadServiceConfig(const std::string& path = "");
-
-    /// @brief      获取当前服务配置快照
-    /// @return     最近一次加载结果；从未加载时 fromFile 为 false、error 说明原因
-    Utils_API ServiceConfig currentServiceConfig();
-
-    /// @brief      获取当前服务名
-    /// @details    优先用配置里的 name，其次用内置枚举名，最后回退成 "ID:<编号>"
-    /// @return     可直接用于日志显示的服务名称
-    Utils_API std::string serviceName();
-
     /// @brief      日志级别
     /// @details    级别越高越重要；低于当前级别的输出会被直接丢弃（不格式化、不加锁）
     /// @note       默认为 Info，可用 Out::setLogLevel() 调整

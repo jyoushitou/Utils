@@ -1,6 +1,6 @@
-{
+﻿{
   "name": "jyoushitou-utils",
-  "version": "1.1.0",
+  "version": "2.0.1",
   "description": "General-purpose C++ utility library (Utils): unified console/error/network output, file and log writing, time helpers and cross-platform graceful shutdown.",
   "homepage": "https://github.com/jyoushitou/Utils",
   "documentation": "https://github.com/jyoushitou/Utils#readme",
@@ -16,3 +16,5 @@
     }
   ]
 }
+
+
