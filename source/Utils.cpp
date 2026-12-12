@@ -315,7 +315,7 @@ namespace Utils
             }
 
             // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁
-            File::appendLogLine(line, level == LogLevel::Error);
+            File::Out::appendLogLine(line, level == LogLevel::Error);
         }
     } // namespace
 
@@ -472,10 +472,10 @@ namespace Utils
             return ConsoleEnabledRef().load(std::memory_order_relaxed);
         }
 
-        /// @brief      立即把日志刷入磁盘（等价于 File::flushLog()）
+        /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）
         void flush()
         {
-            File::flushLog();
+            File::Out::flushLog();
         }
     } // namespace Out
 

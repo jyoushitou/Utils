@@ -140,7 +140,7 @@ namespace Utils
         /// @brief      控制台输出是否开启
         Utils_API bool consoleEnabled();
 
-        /// @brief      立即把日志刷入磁盘（等价于 File::flushLog()）
+        /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）
         Utils_API void flush();
     } // namespace Out
 

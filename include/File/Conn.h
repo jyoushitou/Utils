@@ -1,0 +1,48 @@
+﻿/// @file        File/Conn.h
+/// @brief       文件连接与日志文件状态
+/// @author      jyoushitou
+/// @date        2026-12-12
+/// @copyright   Copyright (c) 2026
+
+#pragma once
+
+#include <cstddef>
+#include <string>
+
+// 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
+// 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
+#include "UtilsExport.h"
+
+namespace Utils::File::Conn
+{
+    /// @brief      日志的写入路径
+    /// @details    日志文件存放的目录
+    /// @note       含 inline 的变量每个翻译单元各有一份，无需导出宏
+    inline std::string logsdir = "logs";
+
+    /// @brief      日志写缓冲区大小（字节）
+    /// @details    日志先攒在内存缓冲区，达到该大小或 128 行时一次性写入文件，
+    ///             把多次 write/flush 合并成一次，减少 I/O 次数
+    /// @note       仅正式发布（Release）生效：Debug 构建为保证崩溃/断点前可见，默认逐行直写并 flush；
+    ///             设为 0 表示不缓冲（每行直接写文件）
+    inline std::size_t logBufferBytes = 64 * 1024;
+
+    /// @brief      设置自定义的日志文件目录
+    /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开
+    /// @param[in]  dir 日志目录路径
+    /// @warning    须保证目录已存在或可创建
+    Utils_API void setLogsDir(const std::string dir);
+
+    /// @brief      检查日志目录
+    /// @details    检查是否有指定文件夹，没有则创建
+    /// @param[in]  dir 待创建的目录
+    Utils_API void createDir(std::string dir);
+
+    /// @brief      获取当前日志文件路径
+    /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
+    Utils_API std::string currentLogFile();
+
+    /// @brief      关闭日志文件
+    /// @details    先 flush 再关闭；下次写日志时自动重新打开
+    Utils_API void closeLog();
+} // namespace Utils::File::Conn

@@ -21,7 +21,12 @@ int main()
                        " name=" + Utils::ServiceID::serviceName() +
                        " fromFile=" + (config.fromFile ? "true" : "false"));
 
-    // 2) 分级日志：DEBUG 在 Release 下默认被过滤，可运行时调整
+    // 2) 文件输入：按行读取 service.txt（验证 File/Input 子模块）
+    const std::vector<std::string> serviceLines = Utils::File::Input::readLines("service.txt");
+    Utils::Out::outMsg("service.txt 行数：" + std::to_string(serviceLines.size()) +
+                       "，存在=" + (Utils::File::Input::exists("service.txt") ? "true" : "false"));
+
+    // 3) 分级日志：DEBUG 在 Release 下默认被过滤，可运行时调整
     Utils::Out::outDebug("这条 DEBUG 默认不可见（Release 默认级别 INFO）");
     Utils::Out::setLogLevel(Utils::LogLevel::Debug);
     Utils::Out::outDebug("切到 Debug 级别后可见");
@@ -58,7 +63,7 @@ int main()
     // 5) 时间与日志文件
     Utils::Out::outMsg("当前时间：" + Utils::Time::getNowtime());
     Utils::Out::outMsg("当前日期：" + Utils::Time::getNowDay());
-    Utils::Out::outMsg("日志文件：" + Utils::File::currentLogFile());
+    Utils::Out::outMsg("日志文件：" + Utils::File::Conn::currentLogFile());
 
     // 6) 优雅退出：注册停止回调，触发时会先执行回调再落盘关闭日志
     Utils::Exit::registerStopCallback([]() { Utils::Out::outMsg("停止回调：清理资源"); });

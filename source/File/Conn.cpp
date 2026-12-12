@@ -1,5 +1,5 @@
-﻿/// @file        File.cpp
-/// @brief       文件读写与日志文件
+﻿/// @file        File/Conn.cpp
+/// @brief       文件连接与日志文件状态
 /// @author      jyoushitou
 /// @date        2026-12-12
 /// @copyright   Copyright (c) 2026
@@ -7,20 +7,20 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
-#include <iostream>
 #include <mutex>
 #include <shared_mutex>
 #include <string>
 
-#include "File.h"
+#include "ConnInternal.h"
+#include "File/Conn.h"
 #include "Utils.h"
 
-namespace Utils::File
+namespace Utils::File::Conn
 {
     namespace
     {
         /// @brief 本库是否以调试模式构建
-        /// @details 与日志引擎保持一致：调试构建逐行落盘，正式发布按批落盘
+        /// @details 与日志引擎保持一致：Debug 不进缓冲区，逐行直写；Release 攒批
         constexpr bool kDebugBuild =
 #if defined(UTILS_DEBUG_BUILD) || defined(_DEBUG) || !defined(NDEBUG)
             true;
@@ -166,6 +166,56 @@ namespace Utils::File
         }
     } // namespace
 
+    namespace Detail
+    {
+        /// @brief 追加一行日志（内部）
+        /// @param[in] line       完整行
+        /// @param[in] forceFlush 是否强制落盘
+        void appendLine(const std::string& line, bool forceFlush)
+        {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            AppendLogLineLocked(state, line, forceFlush);
+        }
+
+        /// @brief 刷出内存缓冲与文件缓冲（内部）
+        void flush()
+        {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            FlushBufferLocked(state);
+            if (state.file.is_open())
+            {
+                state.file.flush();
+            }
+        }
+
+        /// @brief 崩溃路径尽力落盘（内部）
+        void flushOnCrash() noexcept
+        {
+            try
+            {
+                LogState& state = GetLogState();
+                // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
+                std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
+                if (!lock.owns_lock())
+                {
+                    return;
+                }
+
+                FlushBufferLocked(state);
+                if (state.file.is_open())
+                {
+                    state.file.flush();
+                }
+            }
+            catch (...)
+            {
+                // 崩溃路径上不允许再抛出任何异常
+            }
+        }
+    } // namespace Detail
+
     /// @brief      设置自定义的日志文件目录
     /// @param[in]  dir 日志目录路径
     void setLogsDir(const std::string dir)
@@ -192,73 +242,6 @@ namespace Utils::File
         std::filesystem::create_directories(dir, ec);
     }
 
-    /// @brief      追加写入文件
-    /// @param[in]  addr 文件路径
-    /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true
-    bool outFileAdd(const std::string addr, const std::string msg)
-    {
-        std::ofstream out(addr.c_str(), std::ios::app);
-        if (!out)
-        {
-            std::cerr << "打开文件失败: " << addr << std::endl;
-            return false;
-        }
-        out << msg << std::endl;
-        return true;
-    }
-
-    /// @brief      覆写文件
-    /// @param[in]  addr 文件路径
-    /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true
-    bool outFileWirte(const std::string addr, const std::string msg)
-    {
-        std::ofstream out(addr.c_str(), std::ios::trunc);
-        if (!out)
-        {
-            std::cerr << "打开文件失败: " << addr << std::endl;
-            return false;
-        }
-        out << msg << std::endl;
-        return true;
-    }
-
-    /// @brief      写入日志
-    /// @param[in]  msg 日志内容
-    void outLog(const std::string msg)
-    {
-        LogState& state = GetLogState();
-        std::unique_lock<std::shared_mutex> lock(state.mtx);
-        AppendLogLineLocked(state, msg, false);
-    }
-
-    /// @brief      立即把日志缓冲区刷入磁盘
-    void flushLog()
-    {
-        LogState& state = GetLogState();
-        std::unique_lock<std::shared_mutex> lock(state.mtx);
-        FlushBufferLocked(state); // 先把内存缓冲整批写入
-        if (state.file.is_open())
-        {
-            state.file.flush();
-        }
-    }
-
-    /// @brief      关闭日志文件
-    void closeLog()
-    {
-        LogState& state = GetLogState();
-        std::unique_lock<std::shared_mutex> lock(state.mtx);
-        FlushBufferLocked(state); // 关闭前保证缓冲不丢
-        if (state.file.is_open())
-        {
-            state.file.flush();
-            state.file.close();
-        }
-        state.fileDate.clear();
-    }
-
     /// @brief      获取当前日志文件路径
     std::string currentLogFile()
     {
@@ -275,38 +258,17 @@ namespace Utils::File
         return dir + "/" + Time::getNowDay() + "-logs.txt";
     }
 
-    /// @brief      内部接口：把一整行追加到日志文件
-    /// @param[in]  line       不含换行的完整日志行
-    /// @param[in]  forceFlush 是否强制落盘
-    void appendLogLine(const std::string& line, bool forceFlush)
+    /// @brief      关闭日志文件
+    void closeLog()
     {
         LogState& state = GetLogState();
         std::unique_lock<std::shared_mutex> lock(state.mtx);
-        AppendLogLineLocked(state, line, forceFlush);
-    }
-
-    /// @brief      崩溃前尽力落盘
-    void flushOnCrash() noexcept
-    {
-        try
+        FlushBufferLocked(state); // 关闭前保证缓冲不丢
+        if (state.file.is_open())
         {
-            LogState& state = GetLogState();
-            // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
-            std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
-            if (!lock.owns_lock())
-            {
-                return;
-            }
-
-            FlushBufferLocked(state);
-            if (state.file.is_open())
-            {
-                state.file.flush();
-            }
+            state.file.flush();
+            state.file.close();
         }
-        catch (...)
-        {
-            // 崩溃路径上不允许再抛出任何异常
-        }
+        state.fileDate.clear();
     }
-} // namespace Utils::File
+} // namespace Utils::File::Conn

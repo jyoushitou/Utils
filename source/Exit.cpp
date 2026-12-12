@@ -67,14 +67,14 @@ namespace Utils::Exit
         std::atomic<bool> crash_handling(false);
 
         /// @brief      崩溃路径统一落盘（只执行一次）
-        /// @details    调用 File::flushOnCrash()，非阻塞拿锁，拿不到就放弃
+        /// @details    调用 File::Out::flushOnCrash()，非阻塞拿锁，拿不到就放弃
         void FlushBeforeDeath() noexcept
         {
             if (crash_handling.exchange(true))
             {
                 return;
             }
-            File::flushOnCrash();
+            File::Out::flushOnCrash();
         }
 
         /// @brief      未捕获异常：C++ 栈展开到 terminate 时触发
@@ -225,8 +225,8 @@ namespace Utils::Exit
             }
 
             // 退出前把日志缓冲区落盘并关闭，避免最后几行丢失
-            File::flushLog();
-            File::closeLog();
+            File::Out::flushLog();
+            File::Conn::closeLog();
         }
 
 #ifdef _WIN32
