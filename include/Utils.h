@@ -1,5 +1,5 @@
 ﻿/// @file        Utils.h
-/// @brief       I/O、时间、优雅退出
+/// @brief       库总入口：聚合各子模块 + 构建模式 / 初始化
 /// @author      jyoushitou
 /// @date        2026-09-16
 /// @copyright   Copyright (c) 2026
@@ -7,30 +7,20 @@
 // 防止重复包含
 #pragma once
 
-#include <functional>
-
-#include "ServiceID.h"
-#include "StringUtils.h"
+// 各子模块的公开头文件：使用方只需 #include "Utils.h" 即可拿到整套接口
 #include "Exit.h"
 #include "File.h"
-#include "ReturnCode.h"
-#include "TimeUtils.h"
 #include "LogLevel.h"
 #include "Out.h"
+#include "ReturnCode.h"
+#include "ServiceID.h"
+#include "StringUtils.h"
+#include "TimeUtils.h"
 
-// 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
+// 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
 // 用引号包含属于有意为之：它不在源码树里，由构建系统提供。
 #include "UtilsExport.h"
-
-#include <string>
-#include <atomic>
-
-#ifdef _WIN32
-
-#include <windows.h>
-
-#endif
 
 namespace Utils
 {
@@ -44,12 +34,9 @@ namespace Utils
     /// @return     "Debug" 或 "Release"
     Utils_API const char* buildMode();
 
-
-
     /// @brief      初始化
-    /// @details    初始化控制台，并注册退出相关的回调
+    /// @details    初始化控制台、退出处理，并读取 service.txt
     /// @warning    应在程序启动早期调用
-    /// @note
     Utils_API void init();
 } // namespace Utils
 

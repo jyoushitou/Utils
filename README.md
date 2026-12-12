@@ -1,4 +1,4 @@
-﻿# Utils
+# Utils
 
 通用的 C++ 工具库，提供 **I/O 输出、文件读写、时间处理与程序优雅退出** 等基础设施，供上位项目直接复用。
 
@@ -53,7 +53,7 @@ Utils/
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
 │  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / EqualsIgnoreCase / split
 │  ├─ TimeUtils.h              # 时间工具：nowTime / computeTime / getNowtime / getNowDay
-│  └─ Utils.h                  # 库主头文件
+│  └─ Utils.h                  # 总入口：聚合各子模块 + debugBuild / buildMode / init
 ├─ source/                     # 实现（不安装）
 │  ├─ Exit.cpp                 # 优雅退出实现（含停止回调列表）
 │  ├─ File/                    # 文件模块实现
@@ -474,7 +474,7 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库主头文件（会自动包含 Exit.h、File.h（含 Conn/Out/Input）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
+#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Input）、LogLevel.h、Out.h（含 Conn/Debug/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
 
 int main()
 {
@@ -522,7 +522,7 @@ int main()
 }
 ```
 
-> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
+> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`LogLevel.h`、`Out.h`（含 `Out/` 子目录）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
 
 - 完整示例见 examples/demo.cpp
 
