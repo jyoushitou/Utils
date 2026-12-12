@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 #  jyoushitou-utils 的 vcpkg 端口脚本（逐行注释版）
 # -----------------------------------------------------------------------------
 #  端口 = 「怎么把这份源码编成包」的说明书，vcpkg 读它来构建并安装 jyoushitou-utils。
@@ -61,7 +61,6 @@ vcpkg_cmake_configure( # vcpkg 提供的配置助手：自动处理 Debug/Releas
     SOURCE_PATH "${SOURCE_PATH}" # 源码目录：上面判定出来的路径
     OPTIONS # 传给项目 CMakeLists.txt 的缓存变量（变量名大小写必须与 option() 一致）
         -DBUILD_SHARED_LIBS=${BUILD_SHARED_LIBS} # 决定编静态库还是动态库
-        -DUtils_BUILD_TESTS=OFF # 端口只出库本体：不编单元测试
         -DUtils_BUILD_EXAMPLES=OFF # 端口只出库本体：不编示例程序
 ) # vcpkg_cmake_configure 结束
 

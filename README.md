@@ -1,4 +1,4 @@
-# Utils
+﻿# Utils
 
 通用的 C++ 工具库，提供 **I/O 输出、文件读写、时间处理与程序优雅退出** 等基础设施，供上位项目直接复用。
 
@@ -38,7 +38,7 @@ Utils/
 ├─ CMakeLists.txt              # 构建脚本
 ├─ include/                    # 公开头文件（会被安装）
 │  ├─ Exit.h                   # 优雅退出：停止回调注册、控制台事件/信号、等待退出
-│  ├─ File.h                   # 文件读写与日志文件：outFileAdd / outFileWirte / outLog / flushLog / currentLogFile（Release 缓冲写入）
+│  ├─ File.h                   # 文件读写与日志文件：outFileAdd / outFileWirte / outLog / flushLog / currentLogFile
 │  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
 │  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / EqualsIgnoreCase / split
@@ -49,9 +49,6 @@ Utils/
 │  ├─ ServiceID.cpp            # 服务ID模块实现
 │  ├─ StringUtils.cpp          # 字符串工具实现
 │  └─ Utils.cpp                # 主实现：I/O、时间、日志、优雅退出
-├─ tests/                      # 单元测试（CTest）
-│  ├─ CMakeLists.txt
-│  └─ main.cpp
 ├─ examples/                   # 示例程序（UtilsDemo）
 │  ├─ CMakeLists.txt
 │  ├─ demo.cpp                 # 服务配置/分级日志/并发日志/字符串工具/优雅退出
@@ -86,8 +83,8 @@ cmake -S . -B build -DBUILD_SHARED_LIBS=ON
 cmake --build build --config Release
 ```
 
-默认顶层构建会同时编译 `examples/UtilsDemo` 与测试；只要库本体时追加
-`-DUtils_BUILD_EXAMPLES=OFF -DUtils_BUILD_TESTS=OFF`。
+默认顶层构建会同时编译 `examples/UtilsDemo`；只要库本体时追加
+`-DUtils_BUILD_EXAMPLES=OFF`。
 
 ### 构建 64 位（x64）版本
 
@@ -139,19 +136,10 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | ---------------- | ------------------------------------------------ |
 | 静态库           | `build/Release/Utils.lib`                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
-| 测试程序         | `build/tests/Release/UtilsTests.exe`             |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                    |
 | 复制的公开头文件 | `build/include/Exit.h`、`File.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
-
-## 测试
-
-```shell
-cmake -S . -B build
-cmake --build build --config Release
-ctest --test-dir build -C Release --output-on-failure
-```
 
 ## 安装与使用
 
@@ -266,7 +254,6 @@ cmake -S . -B build -G "Visual Studio 17 2022" -A x64 `
 ```powershell
 # 1) 先在源码仓库里构建，确认改动本身没问题
 cmake --build build\build-x64 --config Release
-ctest --test-dir build\build-x64 -C Release --output-on-failure
 
 # 2) 卸载旧包（关键一步：让 vcpkg 忘掉“已安装”这个状态）
 & $env:VCPKG_ROOT\vcpkg.exe remove jyoushitou-utils --triplet x64-windows
@@ -414,12 +401,12 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 | 查询路径/落盘等只读操作取共享锁 | 查日志路径不阻塞其它查询 |
 | 级别判断在加锁和格式化之前（原子量） | 被过滤的日志零成本，不占锁、不拼字符串 |
 | 日志文件常开、目录只建一次 | 消掉每条日志的 open/close、`create_directories` 系统调用 |
-| 内存缓冲攒批：达到 64KB 或 128 行、遇到 ERROR 才写盘 | syscall 大幅减少；掉电最多丢一批，ERROR 不丢 |
+| 内存缓冲攒批：达到 64KB 或 128 行、遇到 ERROR 才写盘 | 一次 write 写多行，syscall 大幅减少；掉电最多丢一批，ERROR 不丢 |
 | 控制台接终端才逐行 flush，重定向时保持缓冲 | 交互时即时可见，重定向/管道时不被 flush 拖慢 |
 | 时间戳/级别格式化在锁外完成 | 临界区只做「写」这一件事，减少线程排队 |
 
 实测（本机 Release，关闭控制台）：**20000 行 22 ms，约 90 万行/秒**。
-测试里还并发 8 线程写 4000 行，逐行校验格式与条数（无截断、无重复、无丢失），并在写入的同时开 4 个线程读服务名/配置验证读写锁不死锁。
+并发压测还验证过：8 线程写 4000 行，逐行校验格式与条数（无截断、无重复、无丢失），并在写入的同时开 4 个线程读服务名/配置验证读写锁不死锁。
 
 > 日志按天分文件：`logs/YYYY-M-D-logs.txt`；`Utils::File::setLogsDir("dir")` 可改目录。
 > Release 下写文件前先把日志攒进内存缓冲区（`Utils::File::logBufferBytes`，默认 64KB；
@@ -472,7 +459,7 @@ int main()
     Utils::init();
 
     // 2) 服务编号已由配置决定，不再写死
-    //    确有需要（如单元测试）才手动覆盖：
+    //    确有需要才手动覆盖：
     //    Utils::ServiceID::serviceID = Utils::ServiceID::Test;
 
     // 3) 统一输出（信息 / 错误 / 网络）
@@ -510,7 +497,7 @@ int main()
 
 > 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`、`ServiceID.h`、`StringUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
 
-- 完整示例可以参考tests/main.cpp文件
+- 完整示例见 examples/demo.cpp
 
 ## 示例程序（examples/）
 

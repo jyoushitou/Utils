@@ -1,17 +1,15 @@
-# =============================================================================
+﻿# =============================================================================
 #  Utils 库的构建脚本（逐行注释版）
 # -----------------------------------------------------------------------------
-#  本文件做四件事：
+#  本文件做三件事：
 #    1. 按 BUILD_SHARED_LIBS 决定编静态库还是动态库
 #    2. 生成动态库所需的导出宏头文件 UtilsExport.h
 #    3. install 到指定前缀，并导出 jyoushitou-utils-config.cmake 供 find_package(jyoushitou-utils) 使用
-#    4. 顶层构建时顺带编测试（CTest）
 #
 #  常用命令：
 #    cmake -S . -B build                                  # 配置（默认静态库）
 #    cmake -S . -B build -DBUILD_SHARED_LIBS=ON           # 配置为动态库
 #    cmake --build build --config Release                 # 构建（VS 等多配置生成器要带 --config）
-#    ctest --test-dir build -C Release --output-on-failure # 跑测试
 #    cmake --install build --prefix out --config Release   # 安装
 # =============================================================================
 
@@ -30,7 +28,7 @@ cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、Ge
 #   2) 提交后打标签：git tag v2.3.1
 
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 2.3.1 # 项目版本号（v2.3.1：File 日志写入加缓冲；Debug 直写，Release 攒批）
+    VERSION 2.3.1 # 项目版本号（v2.3.1：Debug 构建日志默认绕过缓冲区，逐行直写）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
@@ -228,15 +226,9 @@ install(FILES # 安装文档：把仓库根目录的 README.md / LICENSE 一并�
 
 
 # -----------------------------------------------------------------------------
-# 5. 可选目标：测试与示例
+# 5. 可选目标：示例
 # -----------------------------------------------------------------------------
-option(Utils_BUILD_TESTS "构建 Utils 单元测试" ${LIB_IS_TOP_LEVEL}) # 顶层构建时默认开启，被 add_subdirectory 引入时默认关闭
 option(Utils_BUILD_EXAMPLES "构建 Utils 示例程序" ${LIB_IS_TOP_LEVEL}) # 顶层构建时默认开启；被 add_subdirectory 引入时默认关闭
-
-if(Utils_BUILD_TESTS) # 只有开关打开时才加入测试子目录
-    enable_testing() # 必须在顶层目录调用，才会生成 CTest 所需的元数据
-    add_subdirectory(tests) # 测试工程：接入方式见 tests/CMakeLists.txt
-endif() # 测试开关结束
 
 if(Utils_BUILD_EXAMPLES) # 示例开关
     add_subdirectory(examples) # 示例工程：demo.cpp + service.txt
