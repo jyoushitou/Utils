@@ -460,14 +460,18 @@ namespace Utils::ServiceID
     ServiceConfig currentServiceConfig()
     {
         ServiceConfig config;
-        config.id = serviceID.load(); // 以当前生效编号为准：使用方可能已手动赋值
+        // 以当前生效编号为准：使用方可能已手动赋值
+        config.id = serviceID.load();
 
+        // 获取服务器信息快照
         ServiceState& state = GetServiceState();
+        // 对快照上锁，然后赋值避免重复
         std::lock_guard<std::mutex> lock(state.mtx);
         config.name = state.name;
         config.file = state.file;
         config.fromFile = state.loaded;
         config.error = state.error;
+
         return config;
     }
 

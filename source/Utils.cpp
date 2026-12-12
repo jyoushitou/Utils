@@ -48,23 +48,27 @@ namespace Utils
         // 找不到文件不算错误：沿用默认编号，并把原因提示到日志里，方便部署时排查
         // 若调用方在 init() 之前已自行 loadServiceConfig(指定路径)，这里不再用默认文件覆盖
         ServiceID::ServiceConfig serviceConfig = ServiceID::currentServiceConfig();
-        bool serviceLoaded = serviceConfig.fromFile;
-        if (!serviceLoaded)
+
+        // 判断是否来自文件
+        if (!serviceConfig.fromFile)
         {
             const ReturnCode loadResult = ServiceID::loadServiceConfig();
-            serviceLoaded = (loadResult == ReturnCode::Success);
+            serviceConfig.fromFile = (loadResult == ReturnCode::Success);
             serviceConfig = ServiceID::currentServiceConfig();
         }
+
         const std::string serviceIdText = std::to_string(static_cast<int>(serviceConfig.id));
-        if (serviceLoaded)
+
+        if (serviceConfig.fromFile)
         {
             Out::Release::outMsg("service: id=" + serviceIdText + " name=" + ServiceID::serviceName() + "（来源 " +
                                  serviceConfig.file + "）");
         }
         else
         {
-            Out::Release::outMsg(std::string("service: 未加载 ") + ServiceID::kServiceConfigFile + "，沿用默认 id=" +
-                                 serviceIdText + " name=" + ServiceID::serviceName() + "（原因：" + serviceConfig.error + "）");
+            Out::Release::outMsg(std::string("service: 未加载 ") + ServiceID::kServiceConfigFile +
+                                 "，沿用默认 id=" + serviceIdText + " name=" + ServiceID::serviceName() + "（原因：" +
+                                 serviceConfig.error + "）");
         }
 
         // 版本自述：控制台里能直接看出「哪一版 + 哪种构建 + 当前日志级别」
