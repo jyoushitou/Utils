@@ -205,7 +205,7 @@ namespace Utils::Out::Conn
     } // namespace Detail
 
     /// @brief      设置日志级别
-    void setLogLevel(LogLevel level=Utils::LogLevel::Debug)
+    void setLogLevel(LogLevel level)
     {
         LogLevelRef().store(static_cast<int>(level), std::memory_order_relaxed);
     }

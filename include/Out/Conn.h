@@ -15,7 +15,7 @@ namespace Utils::Out::Conn
     /// @brief      设置日志级别
     /// @details    低于该级别的输出会被直接丢弃，连字符串格式化都不会做
     /// @param[in]  level 目标级别
-    Utils_API void setLogLevel(LogLevel level);
+    Utils_API void setLogLevel(LogLevel level = Utils::LogLevel::Debug);
 
     /// @brief      获取当前日志级别
     Utils_API LogLevel logLevel();

@@ -31,6 +31,7 @@ int main()
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Debug);
     Utils::Out::Debug::outDebug("切到 Debug 级别后可见");
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Info);
+    Utils::Out::Conn::setLogLevel();
 
     Utils::Out::Release::outMsg("这条是 INFO");
     Utils::Out::Release::outWarn("这条是 WARN");
