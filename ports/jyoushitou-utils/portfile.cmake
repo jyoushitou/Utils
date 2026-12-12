@@ -59,13 +59,10 @@ string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "dynamic" BUILD_SHARED_LIBS) # �
 # -----------------------------------------------------------------------------
 vcpkg_cmake_configure( # vcpkg 提供的配置助手：自动处理 Debug/Release 两套构建目录与工具链
     SOURCE_PATH "${SOURCE_PATH}" # 源码目录：上面判定出来的路径
-    OPTIONS # 传给项目 CMakeLists.txt 的缓存变量
+    OPTIONS # 传给项目 CMakeLists.txt 的缓存变量（变量名大小写必须与 option() 一致）
         -DBUILD_SHARED_LIBS=${BUILD_SHARED_LIBS} # 决定编静态库还是动态库
-        -DUTILS_BUILD_TESTS=OFF # 端口只出库本体：不编单元测试
-        -DUTILS_BUILD_EXAMPLES=OFF # 端口只出库本体：不编示例程序
-    MAYBE_UNUSED_VARIABLES # 声明「可能用不到」的变量，用于抑制 vcpkg 的未使用告警
-        UTILS_BUILD_TESTS # 因取值写死为 OFF，配置期不会真正读入该 option
-        UTILS_BUILD_EXAMPLES # 同上
+        -DUtils_BUILD_TESTS=OFF # 端口只出库本体：不编单元测试
+        -DUtils_BUILD_EXAMPLES=OFF # 端口只出库本体：不编示例程序
 ) # vcpkg_cmake_configure 结束
 
 

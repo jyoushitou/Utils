@@ -229,13 +229,13 @@ install(FILES # 安装文档：把仓库根目录的 README.md / LICENSE 一并�
 # 5. 可选目标：测试与示例
 # -----------------------------------------------------------------------------
 option(Utils_BUILD_TESTS "构建 Utils 单元测试" ${LIB_IS_TOP_LEVEL}) # 顶层构建时默认开启，被 add_subdirectory 引入时默认关闭
-option(Utils_BUILD_EXAMPLES "构建 Utils 示例程序" OFF) # 仓库暂无 examples/ 目录，先关闭
+option(Utils_BUILD_EXAMPLES "构建 Utils 示例程序" ${LIB_IS_TOP_LEVEL}) # 顶层构建时默认开启；被 add_subdirectory 引入时默认关闭
 
 if(Utils_BUILD_TESTS) # 只有开关打开时才加入测试子目录
     enable_testing() # 必须在顶层目录调用，才会生成 CTest 所需的元数据
     add_subdirectory(tests) # 测试工程：接入方式见 tests/CMakeLists.txt
 endif() # 测试开关结束
 
-# if(Utils_BUILD_EXAMPLES) # 示例开关（当前未启用）
-#     add_subdirectory(examples) # 示例工程：放使用示范代码
-# endif() # 示例开关结束
+if(Utils_BUILD_EXAMPLES) # 示例开关
+    add_subdirectory(examples) # 示例工程：demo.cpp + service.txt
+endif() # 示例开关结束
