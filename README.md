@@ -17,7 +17,7 @@
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v2.5.0**：
+格式 `v主版本.功能版本.修复版本`，当前 **v2.6.0**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -191,8 +191,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.5.0 标签构建
-# （需先打好 v2.5.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.6.0 标签构建
+# （需先打好 v2.6.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -436,7 +436,7 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 | 日志落盘 | 每行直写 + flush（不走缓冲区，崩溃也不丢） | 每 64KB / 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 2.5.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 2.6.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
@@ -489,10 +489,10 @@ int main()
     Utils::File::Conn::setLogsDir("logs");        // 自定义日志目录（默认即 "logs"）
     Utils::File::Conn::createDir("logs");         // 目录不存在则创建
     Utils::File::Out::outLog("写入一条日志");     // 写入日志文件
-    Utils::File::Out::outFileAdd("data.txt", "追加一行\n"); // 追加写文件
-    Utils::File::Out::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件
+    Utils::File::Out::outFileAdd("data.txt", "追加一行\n"); // 追加写文件，返回 Utils::ReturnCode
+    Utils::File::Out::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件，返回 Utils::ReturnCode
     std::string text;
-    Utils::File::Input::readFile("data.txt", text);          // 读取整个文件
+    Utils::File::Input::readFile("data.txt", text);          // 读取整个文件，返回 Utils::ReturnCode
     const auto lines = Utils::File::Input::readLines("data.txt"); // 按行读取
 
     // 6) 优雅退出：注册停止回调，阻塞等待退出信号
@@ -595,7 +595,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`） |
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
-| 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Input`（读取） |
+| 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Input`（读取）；写读接口返回 `Utils::ReturnCode` |
 | 输出     | `Utils::Out`    | 分级日志（`outDebug/outMsg/outWarn/outErr`）、级别与控制台开关、并发安全输出 |
 | 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `EqualsIgnoreCase` / `split` |
 

@@ -17,17 +17,32 @@ namespace Utils::File::Input
     /// @brief      读取整个文件
     /// @param[in]  path    文件路径
     /// @param[out] content 文件内容
-    /// @return     打开并读取成功返回 true
-    bool readFile(const std::string& path, std::string& content)
+    /// @return     成功返回 Success；参数为空 InvalidParam；文件不存在 NotFound；其余 IoError
+    ReturnCode readFile(const std::string& path, std::string& content)
     {
+        if (path.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
         std::ifstream in(path.c_str(), std::ios::binary);
         if (!in)
         {
-            return false;
+            std::error_code ec;
+            const bool fileExists = std::filesystem::exists(path, ec);
+            if (!fileExists && !ec)
+            {
+                return ReturnCode::NotFound;
+            }
+            return ReturnCode::IoError;
         }
 
         content.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-        return true;
+        if (in.bad())
+        {
+            return ReturnCode::IoError;
+        }
+        return ReturnCode::Success;
     }
 
     /// @brief      按行读取文件
@@ -57,10 +72,20 @@ namespace Utils::File::Input
 
     /// @brief      判断文件/目录是否存在
     /// @param[in]  path 路径
-    /// @return     存在返回 true
-    bool exists(const std::string& path)
+    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；文件系统错误 IoError
+    ReturnCode exists(const std::string& path)
     {
+        if (path.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
         std::error_code ec;
-        return std::filesystem::exists(path, ec);
+        const bool fileExists = std::filesystem::exists(path, ec);
+        if (ec)
+        {
+            return ReturnCode::IoError;
+        }
+        return fileExists ? ReturnCode::Success : ReturnCode::NotFound;
     }
 } // namespace Utils::File::Input

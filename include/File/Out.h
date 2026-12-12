@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include "ReturnCode.h"
 #include "UtilsExport.h"
 
 namespace Utils::File::Out
@@ -16,15 +17,17 @@ namespace Utils::File::Out
     /// @details    以追加方式向指定文件写入内容
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true，否则返回 false
-    Utils_API bool outFileAdd(const std::string addr, const std::string msg);
+    /// @return     成功返回 ReturnCode::Success；参数为空返回 InvalidParam；
+    ///             打开/写入失败返回 IoError
+    Utils_API ReturnCode outFileAdd(const std::string addr, const std::string msg);
 
     /// @brief      覆写文件
     /// @details    以覆盖方式向指定文件写入内容
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true，否则返回 false
-    Utils_API bool outFileWirte(const std::string addr, const std::string msg);
+    /// @return     成功返回 ReturnCode::Success；参数为空返回 InvalidParam；
+    ///             打开/写入失败返回 IoError
+    Utils_API ReturnCode outFileWirte(const std::string addr, const std::string msg);
 
     /// @brief      写入日志
     /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Utils::Out::outMsg）

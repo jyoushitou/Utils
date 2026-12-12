@@ -16,33 +16,55 @@ namespace Utils::File::Out
     /// @brief      追加写入文件
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true
-    bool outFileAdd(const std::string addr, const std::string msg)
+    /// @return     成功返回 Success；参数为空 InvalidParam；打开/写入失败 IoError
+    ReturnCode outFileAdd(const std::string addr, const std::string msg)
     {
+        if (addr.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
         std::ofstream out(addr.c_str(), std::ios::app);
         if (!out)
         {
             std::cerr << "打开文件失败: " << addr << std::endl;
-            return false;
+            return ReturnCode::IoError;
         }
+
         out << msg << std::endl;
-        return true;
+        out.flush();
+        if (!out)
+        {
+            return ReturnCode::IoError;
+        }
+        return ReturnCode::Success;
     }
 
     /// @brief      覆写文件
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     写入成功返回 true
-    bool outFileWirte(const std::string addr, const std::string msg)
+    /// @return     成功返回 Success；参数为空 InvalidParam；打开/写入失败 IoError
+    ReturnCode outFileWirte(const std::string addr, const std::string msg)
     {
+        if (addr.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
         std::ofstream out(addr.c_str(), std::ios::trunc);
         if (!out)
         {
             std::cerr << "打开文件失败: " << addr << std::endl;
-            return false;
+            return ReturnCode::IoError;
         }
+
         out << msg << std::endl;
-        return true;
+        out.flush();
+        if (!out)
+        {
+            return ReturnCode::IoError;
+        }
+        return ReturnCode::Success;
     }
 
     /// @brief      写入日志
