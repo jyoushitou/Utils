@@ -178,7 +178,7 @@ namespace Utils::Out::Conn
                 WriteConsoleLine(line, level);
             }
 
-            // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁
+            // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁，将整行写入file
             File::Out::appendLogLine(line, level == LogLevel::Error);
         }
     } // namespace

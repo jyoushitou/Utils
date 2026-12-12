@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <string>
 
+#include "ReturnCode.h"
+
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
 #include "UtilsExport.h"
@@ -34,9 +36,11 @@ namespace Utils::File::Conn
     Utils_API void setLogsDir(const std::string dir);
 
     /// @brief      检查日志目录
-    /// @details    检查是否有指定文件夹，没有则创建
+    /// @details    目录不存在则递归创建；已存在视为成功
     /// @param[in]  dir 待创建的目录
-    Utils_API void createDir(std::string dir);
+    /// @return     成功 Success；参数为空 InvalidParam；权限不足 PermissionDenied；
+    ///             同名文件冲突 AlreadyExists；其他失败 IoError
+    Utils_API Utils::ReturnCode createDir(std::string dir);
 
     /// @brief      获取当前日志文件路径
     /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径

@@ -13,6 +13,7 @@
 
 #include "ConnInternal.h"
 #include "File/Conn.h"
+#include "ReturnCode.h"
 #include "Utils.h"
 
 namespace Utils::File::Conn
@@ -32,15 +33,15 @@ namespace Utils::File::Conn
         /// @details 用 shared_mutex 保护：写日志取独占锁，查询/落盘取共享或独占锁
         struct LogState
         {
-            std::shared_mutex mtx;          ///< 读写锁：写日志独占，读状态可共享
-            std::ofstream file;             ///< 常开的日志文件：避免每条日志都开关文件
-            std::string filePath;           ///< 当前日志文件完整路径
-            std::string dir;                ///< 当前日志目录（用于感知 setLogsDir 变更）
-            std::string fileDate;           ///< 当前文件对应的日期，用于跨天自动换文件
-            bool dirReady = false;          ///< 目录是否已创建（避免每条日志都 create_directories）
-            std::string buffer;             ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
-            std::size_t bufferedBytes = 0;  ///< 缓冲区当前字节数
-            std::size_t pendingLines = 0;   ///< 缓冲区当前行数
+            std::shared_mutex mtx;         ///< 读写锁：写日志独占，读状态可共享
+            std::ofstream file;            ///< 常开的日志文件：避免每条日志都开关文件
+            std::string filePath;          ///< 当前日志文件完整路径
+            std::string dir;               ///< 当前日志目录（用于感知 setLogsDir 变更）
+            std::string fileDate;          ///< 当前文件对应的日期，用于跨天自动换文件
+            bool dirReady = false;         ///< 目录是否已创建（避免每条日志都 create_directories）
+            std::string buffer;            ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
+            std::size_t bufferedBytes = 0; ///< 缓冲区当前字节数
+            std::size_t pendingLines = 0;  ///< 缓冲区当前行数
 
             /// @brief 正常退出且没走 gracefulShutdown 时，把剩余缓冲写掉
             ~LogState()
@@ -235,11 +236,40 @@ namespace Utils::File::Conn
     }
 
     /// @brief      检查日志目录
+    /// @details    目录不存在则递归创建；已存在视为成功
     /// @param[in]  dir 待创建的目录
-    void createDir(std::string dir)
+    /// @return     成功 Success；参数为空 InvalidParam；权限不足 PermissionDenied；
+    ///             同名文件冲突 AlreadyExists；其他失败 IoError
+    Utils::ReturnCode createDir(std::string dir)
     {
+        //判断传入参数是否为空
+        if (dir.empty())
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+
         std::error_code ec;
         std::filesystem::create_directories(dir, ec);
+        if (!ec)
+        {
+            return Utils::ReturnCode::Success;
+        }
+
+        // std::error_code 是类型不是枚举，不能写 std::error_code::xxx；
+        // 要和标准错误枚举 std::errc 比较（会按 error_condition 归一化）
+        if (ec == std::errc::permission_denied)
+        {
+            return Utils::ReturnCode::PermissionDenied;
+        }
+        if (ec == std::errc::file_exists || ec == std::errc::is_a_directory)
+        {
+            return Utils::ReturnCode::AlreadyExists; // 同名文件/目录冲突
+        }
+        if (ec == std::errc::invalid_argument || ec == std::errc::filename_too_long)
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+        return Utils::ReturnCode::IoError;
     }
 
     /// @brief      获取当前日志文件路径
