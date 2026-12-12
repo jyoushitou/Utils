@@ -12,6 +12,7 @@
 #include "ServiceID.h"
 #include "StringUtils.h"
 #include "Exit.h"
+#include "File.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -83,65 +84,7 @@ namespace Utils
 
 
 
-    /// @namespace  File
-    /// @brief      文件子模块
-    /// @details    负责日志与普通文件的读写
-    /// @note
-    namespace File
-    {
-        /// @brief      日志的写入路径
-        /// @details    日志文件存放的目录
-        /// @note       含 inline 的变量每个翻译单元各有一份，无需导出宏
-        inline std::string logsdir = "logs";
 
-        /// @brief      设置自定义的日志文件目录
-        /// @details    修改日志文件存放目录
-        /// @param[in] dir 日志目录路径
-        /// @warning    须保证目录已存在或可创建
-        /// @note
-        Utils_API void setLogsDir(const std::string dir);
-
-        /// @brief      检查日志目录
-        /// @details    检查是否有logs文件夹，没有则创建
-        /// @return     目录可用返回 true，否则返回 false
-        /// @note
-        Utils_API void createDir(std::string dir);
-
-        /// @brief      追加写入文件
-        /// @details    以追加方式向指定文件写入内容
-        /// @param[in] addr 文件路径
-        /// @param[in] msg  待写入内容
-        /// @return     写入成功返回 true，否则返回 false
-        /// @note
-        Utils_API bool outFileAdd(const std::string addr, const std::string msg);
-        /// @brief      覆写文件
-        /// @details    以覆盖方式向指定文件写入内容
-        /// @param[in] addr 文件路径
-        /// @param[in] msg  待写入内容
-        /// @return     写入成功返回 true，否则返回 false
-        /// @note
-        Utils_API bool outFileWirte(const std::string addr, const std::string msg);
-
-        /// @brief      写入日志
-        /// @details    将消息写入日志文件
-        /// @param[in] msg 日志内容
-        /// @note
-        Utils_API void outLog(const std::string msg);
-
-        /// @brief      立即把日志缓冲区刷入磁盘
-        /// @details    正常运行时日志按批落盘（每 128 行、以及每条 ERROR 都会落盘），
-        ///             需要「写完马上能在文件里看到」时调用本函数
-        /// @note       退出流程会自动调用，平时无需手动调用
-        Utils_API void flushLog();
-
-        /// @brief      关闭日志文件
-        /// @details    先 flush 再关闭；下次写日志时会自动重新打开
-        Utils_API void closeLog();
-
-        /// @brief      获取当前日志文件路径
-        /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
-        Utils_API std::string currentLogFile();
-    } // namespace File
 
     /// @namespace  Out
     /// @brief      输出子模块

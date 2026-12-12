@@ -138,6 +138,11 @@ static std::vector<std::string> ReadLines(const std::string& path)
     std::string line;
     while (std::getline(in, line))
     {
+        // 二进制读取不会翻译 CRLF：统一去掉行尾 \r，文本/二进制写出的文件都能比较
+        if (!line.empty() && line.back() == '\r')
+        {
+            line.pop_back();
+        }
         lines.push_back(line);
     }
     return lines;
@@ -397,6 +402,46 @@ void testStringHelpers()
     std::cout << "===================" << std::endl;
 }
 
+/// @brief 测试文件模块：追加/覆写、目录创建、日志文件路径与写入
+void testFileModule()
+{
+    std::cout << "===================" << std::endl;
+    std::cout << "This test of file module" << std::endl;
+    std::cout << "===================" << std::endl;
+
+    const std::string dir = "file-test";
+    std::filesystem::remove_all(dir);
+    Utils::File::closeLog();
+    Utils::File::setLogsDir(dir);
+    Utils::File::createDir(dir); // 写文件前先确保目录存在（ofstream 不会自动建目录）
+
+    Check(Utils::File::outFileAdd(dir + "/add.txt", "line1"), "outFileAdd 写入成功");
+    Check(Utils::File::outFileAdd(dir + "/add.txt", "line2"), "outFileAdd 追加成功");
+    const std::vector<std::string> addLines = ReadLines(dir + "/add.txt");
+    Check(addLines.size() == 2 && addLines[0] == "line1" && addLines[1] == "line2", "追加内容正确");
+
+    Check(Utils::File::outFileWirte(dir + "/write.txt", "overwritten"), "outFileWirte 写入成功");
+    const std::vector<std::string> writeLines = ReadLines(dir + "/write.txt");
+    Check(writeLines.size() == 1 && writeLines[0] == "overwritten", "覆写后只有一行");
+
+    Utils::File::outLog("raw log line");
+    Utils::File::flushLog();
+    const std::string logFile = Utils::File::currentLogFile();
+    Check(logFile.find(dir) != std::string::npos, "currentLogFile 指向自定义目录");
+    Check(!ReadLines(logFile).empty(), "outLog 写入日志文件");
+
+    Utils::File::createDir(dir + "/nested");
+    Check(std::filesystem::exists(dir + "/nested"), "createDir 创建目录");
+
+    Utils::File::closeLog();
+    Utils::File::setLogsDir("logs");
+    std::filesystem::remove_all(dir);
+
+    std::cout << "===================" << std::endl;
+    std::cout << "file module test over" << std::endl;
+    std::cout << "===================" << std::endl;
+}
+
 void testTime()
 {
     std::cout << "===================" << std::endl;
@@ -523,6 +568,7 @@ int main()
     testServiceConfig();
     testServiceIDModule();
     testStringHelpers();
+    testFileModule();
     testLogging();
 
     std::cout << "===================" << std::endl;
@@ -542,6 +588,7 @@ int main()
         std::cout << "7.Test logging" << std::endl;
         std::cout << "8.Test ServiceID module" << std::endl;
         std::cout << "9.Test string helpers" << std::endl;
+        std::cout << "10.Test file module" << std::endl;
         int key = 0;
         std::cin >> key;
         switch (key)
@@ -592,6 +639,11 @@ int main()
         case 9:
         {
             testStringHelpers();
+            break;
+        }
+        case 10:
+        {
+            testFileModule();
             break;
         }
         default:

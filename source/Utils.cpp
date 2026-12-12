@@ -163,26 +163,6 @@ namespace Utils
             false;
 #endif
 
-        /// @brief 日志引擎的共享状态
-        /// @details 用 shared_mutex 保护：写日志取独占锁，查询/落盘取共享或独占锁
-        struct LogState
-        {
-            std::shared_mutex mtx;   ///< 读写锁：写日志独占，读状态可共享
-            std::ofstream file;      ///< 常开的日志文件：避免每条日志都开关文件
-            std::string filePath;    ///< 当前日志文件完整路径
-            std::string dir;         ///< 当前日志目录（用于感知 setLogsDir 变更）
-            std::string fileDate;    ///< 当前文件对应的日期，用于跨天自动换文件
-            bool dirReady = false;   ///< 目录是否已创建（避免每条日志都 create_directories）
-            std::size_t pending = 0; ///< 距上次落盘写入的行数
-        };
-
-        /// @brief 取日志引擎的全局状态
-        LogState& GetLogState()
-        {
-            static LogState state;
-            return state;
-        }
-
         /// @brief 当前日志级别
         /// @note 调试构建默认 Debug（调试信息直接可见），正式发布默认 Info（少打日志）
         std::atomic<int>& LogLevelRef()
@@ -197,6 +177,13 @@ namespace Utils
         {
             static std::atomic<bool> enabled{true};
             return enabled;
+        }
+
+        /// @brief 控制台写锁：保证整行不被其他线程打断
+        std::mutex& ConsoleMutexRef()
+        {
+            static std::mutex mtx;
+            return mtx;
         }
 
         /// @brief 级别名称：统一补齐到 5 字符，日志列对齐更好读
@@ -309,73 +296,7 @@ namespace Utils
             }
         }
 
-        /// @brief 确保日志目录与当天日志文件已就绪（调用方持独占锁）
-        /// @param[in,out] state 日志引擎状态
-        /// @return 文件可用返回 true
-        /// @note 目录只在变化时创建一次；文件跨天时自动关闭重开
-        bool EnsureLogFileLocked(LogState& state)
-        {
-            // 目录被 setLogsDir 改过：旧文件关闭，后续重新建目录/重开文件
-            if (state.dir != File::logsdir)
-            {
-                state.dir = File::logsdir;
-                state.filePath.clear();
-                state.fileDate.clear();
-                state.dirReady = false;
-                if (state.file.is_open())
-                {
-                    state.file.close();
-                }
-            }
-
-            if (!state.dirReady)
-            {
-                std::error_code ec;
-                std::filesystem::create_directories(state.dir, ec);
-                state.dirReady = true; // 创建失败也标记，避免每条日志都重试一次昂贵的系统调用
-            }
-
-            const std::string date = Time::getNowDay();
-            if (!state.file.is_open() || state.fileDate != date)
-            {
-                if (state.file.is_open())
-                {
-                    state.file.close();
-                }
-                state.fileDate = date;
-                state.filePath = state.dir + "/" + date + "-logs.txt";
-                state.file.open(state.filePath.c_str(), std::ios::out | std::ios::app | std::ios::binary);
-                state.pending = 0;
-            }
-            return state.file.is_open();
-        }
-
-        /// @brief 追加一行到日志文件（调用方持独占锁）
-        /// @param[in,out] state      日志引擎状态
-        /// @param[in]     line       完整行
-        /// @param[in]     forceFlush 是否强制落盘（ERROR 级别强制，保证崩溃前不丢）
-        void AppendLogLineLocked(LogState& state, const std::string& line, bool forceFlush)
-        {
-            if (!EnsureLogFileLocked(state))
-            {
-                return;
-            }
-
-            state.file.write(line.data(), static_cast<std::streamsize>(line.size()));
-            state.file.put('\n');
-            ++state.pending;
-
-            // 批量落盘：正式发布每 128 行一次；调试构建逐行落盘，保证崩溃前每条都在文件里
-            // ERROR 无论哪种构建都立即落盘
-            constexpr std::size_t kFlushEvery = kDebugBuild ? 1 : 128;
-            if (forceFlush || state.pending >= kFlushEvery)
-            {
-                state.file.flush();
-                state.pending = 0;
-            }
-        }
-
-        /// @brief 统一出口：级别过滤 → 组装 → 加锁 → 控制台 + 文件
+        /// @brief 统一出口：级别过滤 → 组装 → 控制台 + 文件（两个接收端各自加锁）
         /// @param[in] level 日志级别
         /// @param[in] msg   消息正文
         void Emit(LogLevel level, const std::string& msg)
@@ -387,13 +308,14 @@ namespace Utils
 
             const std::string line = BuildLogLine(level, msg); // 格式化放在锁外，缩短临界区
 
-            LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx); // 写锁：整行原子写出
             if (ConsoleEnabledRef().load(std::memory_order_relaxed))
             {
+                std::lock_guard<std::mutex> consoleLock(ConsoleMutexRef()); // 整行原子写控制台
                 WriteConsoleLine(line, level);
             }
-            AppendLogLineLocked(state, line, level == LogLevel::Error);
+
+            // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁
+            File::appendLogLine(line, level == LogLevel::Error);
         }
     } // namespace
 
@@ -452,119 +374,7 @@ namespace Utils
                     " build, log level=" + LevelName(Out::logLevel()) + ")");
     }
 
-    /// @namespace  File
-    /// @brief      文件子模块
-    /// @details    负责日志与普通文件的读写
-    /// @note
-    namespace File
-    {
-        /// @brief      设置自定义的日志文件目录
-        /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开
-        /// @param[in] dir 日志目录路径
-        /// @warning    须保证目录已存在或可创建
-        /// @note       加写锁，避免与正在写日志的线程改同一份状态
-        void setLogsDir(const std::string dir)
-        {
-            LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            logsdir = dir;
-            state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
-            state.filePath.clear();
-            state.fileDate.clear();
-            state.dirReady = false;
-            state.pending = 0;
-            if (state.file.is_open())
-            {
-                state.file.close();
-            }
-        }
 
-        /// @brief 检查是否有对应的目录（不存在则创建）
-        /// @param[in] dir 检查的目录
-        void createDir(std::string dir)
-        {
-            std::error_code ec;
-            std::filesystem::create_directories(dir, ec);
-        }
-
-        /// @brief      追加写入文件
-        /// @details    以追加方式向指定文件写入内容
-        /// @param[in] addr 文件路径
-        /// @param[in] msg  待写入内容
-        /// @return     写入成功返回 true，否则返回 false
-        /// @note
-        bool outFileAdd(const std::string addr, const std::string msg)
-        {
-            // 默认打开模式是覆盖写
-            std::ofstream out(addr.c_str(), std::ios::app);
-            if (!out)
-            {
-                std::cerr << "打开文件失败" << std::endl;
-                return 1;
-            }
-            out << msg << std::endl;
-            out.close();
-            return 0;
-        }
-
-        /// @brief      写入日志
-        /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Out::outMsg）
-        /// @param[in] msg 日志内容
-        /// @note       与 Out 共用同一把读写锁，保证一行不会被别的线程截断
-        void outLog(const std::string msg)
-        {
-            LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            AppendLogLineLocked(state, msg, false);
-        }
-
-        /// @brief      立即把日志缓冲区刷入磁盘
-        /// @details    正常按批落盘（每 128 行，ERROR 立即落盘），需要「写完立刻可见」时调用
-        /// @note       退出流程会自动调用
-        void flushLog()
-        {
-            LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            if (state.file.is_open())
-            {
-                state.file.flush();
-            }
-            state.pending = 0;
-        }
-
-        /// @brief      关闭日志文件
-        /// @details    先 flush 再关闭；下次写日志时自动重新打开
-        void closeLog()
-        {
-            LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            if (state.file.is_open())
-            {
-                state.file.flush();
-                state.file.close();
-            }
-            state.pending = 0;
-            state.fileDate.clear();
-        }
-
-        /// @brief      获取当前日志文件路径
-        /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
-        /// @note       用共享读锁：多个线程同时查询不会互相阻塞
-        std::string currentLogFile()
-        {
-            LogState& state = GetLogState();
-            std::string dir;
-            {
-                std::shared_lock<std::shared_mutex> lock(state.mtx);
-                if (state.file.is_open() && !state.filePath.empty())
-                {
-                    return state.filePath;
-                }
-                dir = logsdir;
-            }
-            return dir + "/" + Time::getNowDay() + "-logs.txt";
-        }
-    } // namespace File
 
     /// @namespace  Out
     /// @brief      输出子模块
