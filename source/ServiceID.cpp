@@ -258,7 +258,7 @@ namespace Utils::ServiceID
                         if (!hasId)
                         {
                             Id byName = Id::Test;
-                            if (ServiceIDFromName(value, byName))
+                            if (ServiceIDFromName(value, byName) == ReturnCode::Success)
                             {
                                 id = byName;
                                 hasId = true;
@@ -283,7 +283,7 @@ namespace Utils::ServiceID
                     else
                     {
                         Id byName = Id::Test;
-                        if (ServiceIDFromName(value, byName))
+                        if (ServiceIDFromName(value, byName) == ReturnCode::Success)
                         {
                             id = byName;
                             hasId = true;
@@ -297,7 +297,7 @@ namespace Utils::ServiceID
             if (parseError.empty() && !hasId)
             {
                 Id byName = Id::Test;
-                if (hasName && ServiceIDFromName(name, byName))
+                if (hasName && ServiceIDFromName(name, byName) == ReturnCode::Success)
                 {
                     id = byName;
                     hasId = true;
@@ -398,23 +398,27 @@ namespace Utils::ServiceID
     }
 
     /// @brief      按名称反查服务ID
-    /// @details    忽略大小写的 ASCII 比较，便于配置文件里写 User / user / USER
     /// @param[in]  name 服务名称
     /// @param[out] id   查到则写入对应编号
-    /// @return     查到时返回 true，未知名称返回 false
+    /// @return     查到返回 Success；名称为空返回 InvalidParam；未知名称返回 NotFound
     /// @note       实现单独放在本文件；头文件里声明为导出函数，不能标 inline
-    bool ServiceIDFromName(std::string_view name, Id& id) noexcept
+    ReturnCode ServiceIDFromName(std::string_view name, Id& id) noexcept
     {
+        if (name.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
         // 遍历
         for (const Id candidate : kAllServiceIDs)
         {
             if (Utils::String::EqualsIgnoreCase(ServiceName(candidate), name))
             {
                 id = candidate;
-                return true;
+                return ReturnCode::Success;
             }
         }
-        return false;
+        return ReturnCode::NotFound;
     }
 
     /// @brief      当前服务器ID
@@ -423,7 +427,9 @@ namespace Utils::ServiceID
     Utils_API std::atomic<Id> serviceID{Id::Test};
 
     /// @brief      从配置文件读取服务编号
-    bool loadServiceConfig(const std::string& path)
+    /// @param[in]  path 配置文件路径；留空则按默认顺序查找
+    /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail
+    ReturnCode loadServiceConfig(const std::string& path)
     {
         std::string file = path;
         if (file.empty())
@@ -436,7 +442,7 @@ namespace Utils::ServiceID
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
             state.error = file.empty() ? (std::string("未找到 ") + kServiceConfigFile) : ("文件不存在: " + file);
-            return false;
+            return ReturnCode::NotFound;
         }
 
         ServiceConfig config;
@@ -445,9 +451,9 @@ namespace Utils::ServiceID
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
             state.error = config.error;
-            return false;
+            return ReturnCode::ConfigLoadFail;
         }
-        return true;
+        return ReturnCode::Success;
     }
 
     /// @brief      获取当前服务配置快照

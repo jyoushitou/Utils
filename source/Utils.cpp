@@ -350,7 +350,8 @@ namespace Utils
         bool serviceLoaded = serviceConfig.fromFile;
         if (!serviceLoaded)
         {
-            serviceLoaded = ServiceID::loadServiceConfig();
+            const ReturnCode loadResult = ServiceID::loadServiceConfig();
+            serviceLoaded = (loadResult == ReturnCode::Success);
             serviceConfig = ServiceID::currentServiceConfig();
         }
         const std::string serviceIdText = std::to_string(static_cast<int>(serviceConfig.id));

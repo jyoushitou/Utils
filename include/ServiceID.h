@@ -14,6 +14,7 @@
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
 #include "UtilsExport.h"
+#include "ReturnCode.h"
 
 // 2.0 起服务ID相关内容全部收进 Utils::ServiceID 命名空间：
 //   - 编号枚举与名称转换（ServiceName / ServiceIDFromName）
@@ -81,9 +82,9 @@ namespace Utils::ServiceID
     /// @details    忽略大小写的 ASCII 比较，便于配置文件里写 User / user / USER
     /// @param[in]  name 服务名称
     /// @param[out] id   查到则写入对应编号
-    /// @return     查到时返回 true，未知名称返回 false
+    /// @return     查到返回 Success；名称为空返回 InvalidParam；未知名称返回 NotFound
     /// @note       与 ServiceName() 互为反向操作；实现导出，不能声明为 inline
-    Utils_API bool ServiceIDFromName(std::string_view name, Id& id) noexcept;
+    Utils_API ReturnCode ServiceIDFromName(std::string_view name, Id& id) noexcept;
 
     /// @brief      当前服务器ID
     /// @details    存储本服务进程的全局唯一ID
@@ -110,9 +111,10 @@ namespace Utils::ServiceID
     /// @brief      从配置文件读取服务编号
     /// @details    读取 id / name 两项并写入全局 serviceID，实现「编号不写死」
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
-    /// @return     读取并解析成功返回 true；失败时保持原有编号不变
+    /// @return     成功返回 Success；找不到文件返回 NotFound；解析失败返回 ConfigLoadFail；
+    ///             失败时保持原有编号不变
     /// @note       默认查找顺序：当前工作目录 → 可执行文件目录 → 可执行文件目录/config
-    Utils_API bool loadServiceConfig(const std::string& path = "");
+    Utils_API ReturnCode loadServiceConfig(const std::string& path = "");
 
     /// @brief      获取当前服务配置快照
     /// @return     最近一次加载结果；从未加载时 fromFile 为 false、error 说明原因
