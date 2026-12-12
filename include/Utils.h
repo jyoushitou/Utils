@@ -11,7 +11,7 @@
 
 #include "ServiceID.h"
 #include "StringUtils.h"
-#include "Callback.h"
+#include "Exit.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -81,39 +81,7 @@ namespace Utils
 
     } // namespace Time
 
-    /// @namespace  Exit
-    /// @brief      退出子模块
-    /// @details    统一管理程序的优雅退出流程
-    /// @note
-    namespace Exit
-    {
-        /// @brief      统一退出函数
-        /// @details    执行优雅退出的完整流程
-        /// @warning    应保证在退出过程中不被重复调用
-        /// @note
-        Utils_API void gracefulShutdown();
 
-        /// @brief      信号处理函数
-        /// @details    按键/信号触发时的处理逻辑
-        /// @param[in] sig 信号编号
-        /// @note
-        Utils_API void onsignal();
-
-        /// @brief      清理资源
-        /// @details    释放退出过程中占用的资源
-        /// @warning    TODO
-        Utils_API void cleanUp();
-
-        /// @brief      阻塞等待退出信号
-        /// @details    阻塞当前线程直至收到退出信号
-        /// @note
-        Utils_API void waitExit();
-
-        /// @brief      主动触发退出
-        /// @details    由外部主动发起的退出请求
-        /// @note
-        Utils_API void recviceExit();
-    } // namespace Exit
 
     /// @namespace  File
     /// @brief      文件子模块
