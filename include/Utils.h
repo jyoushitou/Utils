@@ -11,6 +11,7 @@
 
 #include "ServiceID.h"
 #include "StringUtils.h"
+#include "TimeUtils.h"
 #include "Exit.h"
 #include "File.h"
 #include "ReturnCode.h"
@@ -52,36 +53,7 @@ namespace Utils
     /// @return     "Debug" 或 "Release"
     Utils_API const char* buildMode();
 
-    /// @namespace  Time
-    /// @brief      时间工具子模块
-    /// @details    提供当前时间与日期的格式化获取
-    /// @note
-    namespace Time
-    {
-        /// @brief 获得当前时间
-        /// @details 获得当前时间
-        /// @warning 获得的是time_t
-        Utils_API time_t nowTime();
 
-        /// @brief 计算时间差
-        /// @details 计算时间戳到当前的时间差
-        /// @param[in] oldtime 之前的时间戳
-        /// @return 返回计算出来的时间
-        Utils_API time_t computeTime(const time_t& oldtime);
-
-        /// @brief      获取当前时间
-        /// @details    返回当前时刻的格式化字符串
-        /// @return     格式化后的时间字符串
-        /// @warning    获得的是字符串格式
-        Utils_API std::string getNowtime();
-
-        /// @brief      获取当前日期
-        /// @details    返回当前日期的格式化字符串
-        /// @return     格式化后的日期字符串
-        /// @note
-        Utils_API std::string getNowDay();
-
-    } // namespace Time
 
 
 
