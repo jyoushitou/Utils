@@ -17,7 +17,7 @@
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v2.3.1**：
+格式 `v主版本.功能版本.修复版本`，当前 **v2.4.0**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -183,8 +183,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.3.1 标签构建
-# （需先打好 v2.3.1 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.4.0 标签构建
+# （需先打好 v2.4.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -413,6 +413,9 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 > 设为 `0` 表示每行直接写），缓冲满/满 128 行/ERROR/`flushLog()`/退出时整批落盘。
 > Debug 构建默认**不进缓冲区**：每行直写并 flush，保证崩溃/断点前最后一行一定在文件里。
 > `Utils::Exit::gracefulShutdown()` 退出前会自动 flush 并关闭日志文件。
+> 异常终止兜底：`Utils::init()` 会安装 terminate / abort / 未处理 SEH / 致命信号处理，
+> 崩溃前尽力把内存缓冲与文件缓冲刷出；若崩溃时正持有日志锁则跳过（避免死锁）。
+> 只保证进程异常终止前落盘，不保证断电。
 
 ### 调试构建 vs 正式发布
 
@@ -425,7 +428,7 @@ std::string logFile = Utils::File::currentLogFile(); // logs/2026-11-30-logs.txt
 | 日志落盘 | 每行直写 + flush（不走缓冲区，崩溃也不丢） | 每 64KB / 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 2.3.1 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 2.4.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成

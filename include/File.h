@@ -79,4 +79,11 @@ namespace Utils::File
     /// @param[in]  forceFlush 是否强制落盘（ERROR 级别传 true）
     /// @warning    不属于对外稳定 API，业务代码请使用 Out::outMsg / outLog
     Utils_API void appendLogLine(const std::string& line, bool forceFlush);
+
+    /// @brief      崩溃前尽力落盘
+    /// @details    仅用于异常终止路径（未捕获异常 / abort / SEH / 致命信号）：
+    ///             尝试非阻塞拿锁，把内存缓冲和文件缓冲刷出
+    /// @note       拿不到锁（例如崩溃发生在写日志途中）会直接返回，避免死锁；
+    ///             不处理断电，也不要在业务代码里当 flushLog 用
+    Utils_API void flushOnCrash() noexcept;
 } // namespace Utils::File

@@ -41,6 +41,16 @@ namespace Utils::File
             std::string buffer;             ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
             std::size_t bufferedBytes = 0;  ///< 缓冲区当前字节数
             std::size_t pendingLines = 0;   ///< 缓冲区当前行数
+
+            /// @brief 正常退出且没走 gracefulShutdown 时，把剩余缓冲写掉
+            ~LogState()
+            {
+                if (!buffer.empty() && file.is_open())
+                {
+                    file.write(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+                    buffer.clear();
+                }
+            }
         };
 
         /// @brief 取日志状态的全局对象
@@ -273,5 +283,30 @@ namespace Utils::File
         LogState& state = GetLogState();
         std::unique_lock<std::shared_mutex> lock(state.mtx);
         AppendLogLineLocked(state, line, forceFlush);
+    }
+
+    /// @brief      崩溃前尽力落盘
+    void flushOnCrash() noexcept
+    {
+        try
+        {
+            LogState& state = GetLogState();
+            // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
+            std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
+            if (!lock.owns_lock())
+            {
+                return;
+            }
+
+            FlushBufferLocked(state);
+            if (state.file.is_open())
+            {
+                state.file.flush();
+            }
+        }
+        catch (...)
+        {
+            // 崩溃路径上不允许再抛出任何异常
+        }
     }
 } // namespace Utils::File

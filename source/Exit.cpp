@@ -7,7 +7,10 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <csignal>
+#include <cstdlib>
+#include <exception>
 #include <mutex>
 #include <thread>
 #include <utility>
@@ -58,6 +61,70 @@ namespace Utils::Exit
         /// @brief      回调互斥锁
         /// @details    保护停止回调列表的互斥锁
         std::mutex callbacks_mutex;
+
+        /// @brief      崩溃处理重入标记
+        /// @details    保证崩溃兜底只执行一次，避免 terminate → abort 递归
+        std::atomic<bool> crash_handling(false);
+
+        /// @brief      崩溃路径统一落盘（只执行一次）
+        /// @details    调用 File::flushOnCrash()，非阻塞拿锁，拿不到就放弃
+        void FlushBeforeDeath() noexcept
+        {
+            if (crash_handling.exchange(true))
+            {
+                return;
+            }
+            File::flushOnCrash();
+        }
+
+        /// @brief      未捕获异常：C++ 栈展开到 terminate 时触发
+        void OnTerminate() noexcept
+        {
+            FlushBeforeDeath();
+            std::abort();
+        }
+
+        /// @brief      abort / SIGABRT
+        /// @param[in]  sig 信号编号
+        void OnAbort(int sig) noexcept
+        {
+            FlushBeforeDeath();
+            std::signal(sig, SIG_DFL);
+            std::raise(sig);
+        }
+
+#ifdef _WIN32
+        /// @brief      Windows 未处理异常（访问越界、除零等 SEH）兜底
+        /// @return     交给系统默认处理（已经完成日志落盘）
+        LONG WINAPI OnUnhandledException(EXCEPTION_POINTERS*) noexcept
+        {
+            FlushBeforeDeath();
+            return EXCEPTION_CONTINUE_SEARCH;
+        }
+
+        /// @brief      纯虚函数调用兜底
+        void OnPureCall() noexcept
+        {
+            FlushBeforeDeath();
+            std::abort();
+        }
+
+        /// @brief      CRT 非法参数兜底
+        void OnInvalidParameter(const wchar_t*, const wchar_t*, const wchar_t*, unsigned int, uintptr_t) noexcept
+        {
+            FlushBeforeDeath();
+            std::abort();
+        }
+#else
+        /// @brief      致命信号兜底（SIGSEGV/SIGFPE/SIGILL/SIGBUS）
+        /// @param[in]  sig 信号编号
+        void OnFatalSignal(int sig) noexcept
+        {
+            FlushBeforeDeath();
+            std::signal(sig, SIG_DFL);
+            std::raise(sig);
+        }
+#endif
 
 #ifdef _WIN32
         /// @brief      Windows 控制台关闭事件处理
@@ -113,6 +180,20 @@ namespace Utils::Exit
         std::signal(SIGTERM, onsignal);
         // 可选：忽略 SIGPIPE 防止写入已关闭 socket 导致进程崩溃
         std::signal(SIGPIPE, SIG_IGN);
+#endif
+
+        // 异常终止兜底：未捕获异常 / abort / 未处理 SEH / 致命信号前，尽量把日志缓冲落盘
+        std::set_terminate(OnTerminate);
+        std::signal(SIGABRT, OnAbort);
+#ifdef _WIN32
+        SetUnhandledExceptionFilter(OnUnhandledException);
+        _set_purecall_handler(OnPureCall);
+        _set_invalid_parameter_handler(OnInvalidParameter);
+#else
+        std::signal(SIGSEGV, OnFatalSignal);
+        std::signal(SIGFPE, OnFatalSignal);
+        std::signal(SIGILL, OnFatalSignal);
+        std::signal(SIGBUS, OnFatalSignal);
 #endif
     }
 

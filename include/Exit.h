@@ -21,7 +21,8 @@ namespace Utils::Exit
     Utils_API void registerStopCallback(std::function<void()> cb = nullptr);
 
     /// @brief      安装平台退出处理
-    /// @details    Windows：创建退出事件并注册控制台处理器；POSIX：注册 SIGINT/SIGTERM 等信号
+    /// @details    Windows：创建退出事件并注册控制台处理器；POSIX：注册 SIGINT/SIGTERM 等信号；
+    ///             同时安装异常终止兜底（未捕获异常 / abort / SEH / 致命信号），崩溃前尽力落盘日志
     /// @note       由 Utils::init() 调用，单独使用本模块时才需要手动调用
     Utils_API void init();
 
