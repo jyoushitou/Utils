@@ -105,8 +105,7 @@ namespace Utils::Exit
         {
             exit_event = CreateEvent(nullptr, TRUE, FALSE, nullptr);
         }
-        // 设置控制台的编码格式
-        SetConsoleOutputCP(CP_UTF8);
+        // 设置回调指针
         SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
 #else
         // Linux/macOS：注册信号处理器，Ctrl+C 或 kill 时触发优雅退出

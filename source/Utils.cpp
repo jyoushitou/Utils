@@ -256,16 +256,15 @@ namespace Utils
 
             const auto now = system_clock::now();
             const std::time_t seconds = system_clock::to_time_t(now);
-            const long long millis =
-                duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
+            const long long millis = duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
 
             std::tm local{};
             Time::PushTimeToLocal(local, seconds);
 
             char buffer[32] = {0};
-            std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d %02d:%02d:%02d.%03d",
-                          local.tm_year + 1900, local.tm_mon + 1, local.tm_mday,
-                          local.tm_hour, local.tm_min, local.tm_sec, static_cast<int>(millis));
+            std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d %02d:%02d:%02d.%03d", local.tm_year + 1900,
+                          local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec,
+                          static_cast<int>(millis));
             return buffer;
         }
 
@@ -410,8 +409,6 @@ namespace Utils
         return kDebugBuild ? "Debug" : "Release";
     }
 
-
-
     /// @brief      初始化
     /// @details    初始化控制台，并注册退出相关的回调
     /// @warning    应在程序启动早期调用
@@ -420,6 +417,9 @@ namespace Utils
     {
         // 退出事件 / 信号处理统一由 Exit 模块安装
         Exit::init();
+
+        // 设置控制台的编码格式
+        SetConsoleOutputCP(CP_UTF8);
 
         // 微服务编号：从 service.txt 读取，不再在代码里写死
         // 找不到文件不算错误：沿用默认编号，并把原因提示到日志里，方便部署时排查
@@ -439,8 +439,8 @@ namespace Utils
         }
         else
         {
-            Out::outMsg(std::string("service: 未加载 ") + ServiceID::kServiceConfigFile + "，沿用默认 id=" + serviceIdText +
-                        " name=" + ServiceID::serviceName() + "（原因：" + serviceConfig.error + "）");
+            Out::outMsg(std::string("service: 未加载 ") + ServiceID::kServiceConfigFile + "，沿用默认 id=" +
+                        serviceIdText + " name=" + ServiceID::serviceName() + "（原因：" + serviceConfig.error + "）");
         }
 
         // 版本自述：控制台里能直接看出「哪一版 + 哪种构建 + 当前日志级别」
@@ -448,8 +448,8 @@ namespace Utils
 #ifndef UTILS_VERSION
 #define UTILS_VERSION "unknown"
 #endif
-        Out::outMsg(std::string("Utils version ") + UTILS_VERSION + " (" + buildMode() + " build, log level=" +
-                    LevelName(Out::logLevel()) + ")");
+        Out::outMsg(std::string("Utils version ") + UTILS_VERSION + " (" + buildMode() +
+                    " build, log level=" + LevelName(Out::logLevel()) + ")");
     }
 
     /// @namespace  File
