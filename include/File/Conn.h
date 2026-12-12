@@ -32,8 +32,10 @@ namespace Utils::File::Conn
     /// @brief      设置自定义的日志文件目录
     /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开
     /// @param[in]  dir 日志目录路径
-    /// @warning    须保证目录已存在或可创建
-    Utils_API void setLogsDir(const std::string dir);
+    /// @return     成功 Success；路径为空/非法 InvalidParam；权限不足 PermissionDenied；
+    ///             同名文件冲突 AlreadyExists；其他失败 IoError
+    /// @warning    目录不存在时会尝试创建
+    Utils_API Utils::ReturnCode setLogsDir(const std::string dir);
 
     /// @brief      检查日志目录
     /// @details    目录不存在则递归创建；已存在视为成功

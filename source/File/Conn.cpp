@@ -34,7 +34,6 @@ namespace Utils::File::Conn
         struct LogState
         {
             std::shared_mutex mtx;         ///< 读写锁：写日志独占，读状态可共享
-            std::ofstream file;            ///< 常开的日志文件：避免每条日志都开关文件
             std::string filePath;          ///< 当前日志文件完整路径
             std::string dir;               ///< 当前日志目录（用于感知 setLogsDir 变更）
             std::string fileDate;          ///< 当前文件对应的日期，用于跨天自动换文件
@@ -42,6 +41,7 @@ namespace Utils::File::Conn
             std::string buffer;            ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
             std::size_t bufferedBytes = 0; ///< 缓冲区当前字节数
             std::size_t pendingLines = 0;  ///< 缓冲区当前行数
+            std::ofstream file;            ///< 常开的日志文件：避免每条日志都开关文件
 
             /// @brief 正常退出且没走 gracefulShutdown 时，把剩余缓冲写掉
             ~LogState()
@@ -219,20 +219,33 @@ namespace Utils::File::Conn
 
     /// @brief      设置自定义的日志文件目录
     /// @param[in]  dir 日志目录路径
-    void setLogsDir(const std::string dir)
+    /// @return     成功 Success；路径为空/非法 InvalidParam；权限不足 PermissionDenied；
+    ///             同名文件冲突 AlreadyExists；其他失败 IoError
+    Utils::ReturnCode setLogsDir(const std::string dir)
     {
-        LogState& state = GetLogState();
-        std::unique_lock<std::shared_mutex> lock(state.mtx);
-        FlushBufferLocked(state); // 切目录前先把缓冲写入旧文件
-        logsdir = dir;
-        state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
-        state.filePath.clear();
-        state.fileDate.clear();
-        state.dirReady = false;
-        if (state.file.is_open())
+        // 提前确认目录可用（不存在则创建），避免把错误推迟到写日志时
+        const Utils::ReturnCode dirResult = createDir(dir);
+        if (dirResult != Utils::ReturnCode::Success)
         {
-            state.file.close();
+            return dirResult;
         }
+
+        LogState& state = GetLogState();
+        {
+            std::unique_lock<std::shared_mutex> lock(state.mtx);
+            FlushBufferLocked(state); // 切目录前先把缓冲写入旧文件
+            logsdir = dir;
+            state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
+            state.filePath.clear();
+            state.fileDate.clear();
+            state.dirReady = false;
+            if (state.file.is_open())
+            {
+                state.file.close();
+            }
+        }
+
+        return Utils::ReturnCode::Success;
     }
 
     /// @brief      检查日志目录
@@ -242,7 +255,7 @@ namespace Utils::File::Conn
     ///             同名文件冲突 AlreadyExists；其他失败 IoError
     Utils::ReturnCode createDir(std::string dir)
     {
-        //判断传入参数是否为空
+        // 判断传入参数是否为空
         if (dir.empty())
         {
             return Utils::ReturnCode::InvalidParam;
