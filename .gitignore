@@ -12,4 +12,4 @@ logs/
 # vcpkg 二进制缓存与构建产物
 vcpkg_installed/
 build-mingw/
-build/CMakeCache.txt
+build-x64/
