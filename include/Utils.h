@@ -13,6 +13,7 @@
 #include "StringUtils.h"
 #include "Exit.h"
 #include "File.h"
+#include "ReturnCode.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -42,10 +43,10 @@ namespace Utils
     };
 
     /// @brief      库本体是否以调试模式构建
-    /// @details    Debug 配置（UTILS_DEBUG_BUILD / _DEBUG / 未定义 NDEBUG）返回 true
-    /// @return     调试构建返回 true，正式发布返回 false
+    /// @details    Debug 配置（UTILS_DEBUG_BUILD / _DEBUG / 未定义 NDEBUG）返回 Success
+    /// @return     调试构建返回 Success，正式发布返回 Inactive
     /// @note       这是「库」的构建模式；使用方可用下面的宏判断「自己」的构建模式
-    Utils_API bool debugBuild();
+    Utils_API ReturnCode debugBuild();
 
     /// @brief      库本体的构建模式名称
     /// @return     "Debug" 或 "Release"
@@ -138,7 +139,8 @@ namespace Utils
         Utils_API void setConsoleEnabled(bool enabled);
 
         /// @brief      控制台输出是否开启
-        Utils_API bool consoleEnabled();
+        /// @return     开启返回 Success，关闭返回 Inactive
+        Utils_API ReturnCode consoleEnabled();
 
         /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）
         Utils_API void flush();

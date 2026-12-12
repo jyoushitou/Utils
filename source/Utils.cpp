@@ -320,9 +320,9 @@ namespace Utils
     } // namespace
 
     /// @brief      库本体是否以调试模式构建
-    bool debugBuild()
+    ReturnCode debugBuild()
     {
-        return kDebugBuild;
+        return kDebugBuild ? ReturnCode::Success : ReturnCode::Inactive;
     }
 
     /// @brief      库本体的构建模式名称
@@ -468,9 +468,9 @@ namespace Utils
         }
 
         /// @brief      控制台输出是否开启
-        bool consoleEnabled()
+        ReturnCode consoleEnabled()
         {
-            return ConsoleEnabledRef().load(std::memory_order_relaxed);
+            return ConsoleEnabledRef().load(std::memory_order_relaxed) ? ReturnCode::Success : ReturnCode::Inactive;
         }
 
         /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）

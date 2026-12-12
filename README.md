@@ -442,7 +442,7 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
 UTILS_DEBUG_ONLY(assert(ptr != nullptr));               // 只在调试构建执行
 
-if (Utils::debugBuild())      // 库本体是否为调试构建
+if (Utils::debugBuild() == Utils::ReturnCode::Success)      // 库本体是否为调试构建
 {
     // ...
 }
