@@ -204,7 +204,7 @@ namespace Utils::Exit
 
         if (exit_called.compare_exchange_strong(expected, true))
         {
-            Out::outMsg("收到退出信号，正在停止服务器...");
+            Out::Release::outMsg("收到退出信号，正在停止服务器...");
 
             exit_flag = true;
 

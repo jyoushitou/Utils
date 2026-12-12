@@ -30,7 +30,7 @@ namespace Utils::File::Out
     Utils_API ReturnCode outFileWirte(const std::string addr, const std::string msg);
 
     /// @brief      写入日志
-    /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Utils::Out::outMsg）
+    /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Utils::Out::Release::outMsg）
     /// @param[in]  msg 日志内容
     Utils_API void outLog(const std::string msg);
 
@@ -41,7 +41,7 @@ namespace Utils::File::Out
     /// @details    由 Utils::Out 在写完控制台后调用；带换行符，整行原子写入
     /// @param[in]  line       不含换行的完整日志行
     /// @param[in]  forceFlush 是否强制落盘（ERROR 级别传 true）
-    /// @warning    不属于对外稳定 API，业务代码请使用 Utils::Out::outMsg / Utils::File::Out::outLog
+    /// @warning    不属于对外稳定 API，业务代码请使用 Utils::Out::Release::outMsg / Utils::File::Out::outLog
     Utils_API void appendLogLine(const std::string& line, bool forceFlush);
 
     /// @brief      崩溃前尽力落盘

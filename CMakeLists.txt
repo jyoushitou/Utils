@@ -25,10 +25,10 @@ cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、Ge
 #   · 不兼容的大改：第一位 +1，由人工判断
 # 改动这里后必须同步两处，否则 vcpkg 包与库内自述版本会不一致：
 #   1) ports/jyoushitou-utils/vcpkg.json 的 "version"
-#   2) 提交后打标签：git tag v2.8.1
+#   2) 提交后打标签：git tag v2.9.0
 
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 2.8.1 # 项目版本号（v2.8.1：Time 独立到 TimeUtils.h/TimeUtils.cpp）
+    VERSION 2.9.0 # 项目版本号（v2.9.0：Out 拆成 Conn/Debug/Release 三组）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
@@ -86,6 +86,11 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Out.h # 文件与日志输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/LogLevel.h # 日志级别枚举
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out.h # 输出模块总入口（Conn / Debug / Release）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Conn.h # 控制台连接与日志级别/开关/落盘
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug.h # 调试输出
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Release.h # 普通输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID与配置：枚举、名称转换、service.txt 读取
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ReturnCode.h # 服务业务返回码枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/StringUtils.h # 字符串处理：trim / normalize / unquote / 分词
@@ -99,6 +104,10 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Out.cpp # 文件与日志输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input.cpp # 文件读取实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/ConnInternal.h # 文件模块内部接口（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Conn.cpp # 控制台连接与日志级别/开关/落盘实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/OutInternal.h # 输出模块内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库主实现：I/O、时间、日志、优雅退出
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID.cpp # 服务ID模块实现：名称转换与按名反查
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现

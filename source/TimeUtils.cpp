@@ -60,7 +60,7 @@ namespace Utils::Time
     {
         if (oldtime < 0)
         {
-            Utils::Out::outMsg("传入时间错误");
+            Utils::Out::Release::outMsg("传入时间错误");
         }
 
         return nowTime() - oldtime;

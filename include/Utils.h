@@ -11,10 +11,12 @@
 
 #include "ServiceID.h"
 #include "StringUtils.h"
-#include "TimeUtils.h"
 #include "Exit.h"
 #include "File.h"
 #include "ReturnCode.h"
+#include "TimeUtils.h"
+#include "LogLevel.h"
+#include "Out.h"
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下），
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
@@ -32,17 +34,6 @@
 
 namespace Utils
 {
-    /// @brief      日志级别
-    /// @details    级别越高越重要；低于当前级别的输出会被直接丢弃（不格式化、不加锁）
-    /// @note       默认为 Info，可用 Out::setLogLevel() 调整
-    enum class LogLevel : int
-    {
-        Debug = 0, ///< 调试细节，调试构建默认输出，正式构建默认丢弃
-        Info = 1,  ///< 普通信息
-        Warn = 2,  ///< 警告
-        Error = 3, ///< 错误
-    };
-
     /// @brief      库本体是否以调试模式构建
     /// @details    Debug 配置（UTILS_DEBUG_BUILD / _DEBUG / 未定义 NDEBUG）返回 Success
     /// @return     调试构建返回 Success，正式发布返回 Inactive
@@ -54,69 +45,6 @@ namespace Utils
     Utils_API const char* buildMode();
 
 
-
-
-
-
-
-    /// @namespace  Out
-    /// @brief      输出子模块
-    /// @details    统一控制台与网络的输出接口
-    /// @note
-    namespace Out
-    {
-        /// @brief      输出信息
-        /// @details    普通信息输出
-        /// @param[in] msg 输出内容
-        /// @note
-        Utils_API void outMsg(const std::string msg);
-        /// @brief      输出错误信息
-        /// @details    错误信息输出
-        /// @param[in] msg 输出内容
-        /// @note
-        Utils_API void outErr(const std::string msg);
-
-        /// @brief      网络输出
-        /// @details    网络部分输出
-        /// @param[in] msg_id 消息全局唯一ID
-        /// @param[in] msg 消息内容
-        /// @warning
-        /// @note
-        Utils_API void outNetMsg(unsigned long long msg_id, std::string msg);
-
-        /// @brief      输出调试信息（默认被日志级别过滤掉）
-        Utils_API void outDebug(const std::string msg);
-
-        /// @brief      带源码位置的调试输出
-        /// @details    日志里会追加 `文件名:行号`，方便定位；宏 UTILS_DEBUG_LOG 会自动带上这两个参数
-        /// @param[in] file 文件名（通常传 __FILE__）
-        /// @param[in] line 行号（通常传 __LINE__）
-        /// @param[in] msg  消息正文
-        Utils_API void outDebugAt(const char* file, int line, const std::string msg);
-
-        /// @brief      输出警告信息
-        Utils_API void outWarn(const std::string msg);
-
-        /// @brief      设置日志级别
-        /// @details    低于该级别的输出会被直接丢弃，连字符串格式化都不会做
-        /// @param[in] level 目标级别
-        Utils_API void setLogLevel(LogLevel level);
-
-        /// @brief      获取当前日志级别
-        Utils_API LogLevel logLevel();
-
-        /// @brief      开关控制台输出
-        /// @details    只写日志文件时关掉控制台可以显著提速（省掉终端 I/O）
-        /// @param[in] enabled true 输出到控制台，false 只写文件
-        Utils_API void setConsoleEnabled(bool enabled);
-
-        /// @brief      控制台输出是否开启
-        /// @return     开启返回 Success，关闭返回 Inactive
-        Utils_API ReturnCode consoleEnabled();
-
-        /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）
-        Utils_API void flush();
-    } // namespace Out
 
     /// @brief      初始化
     /// @details    初始化控制台，并注册退出相关的回调
@@ -137,7 +65,7 @@ namespace Utils
 //                   UTILS_DEBUG_LOG("连接已建立: " + std::to_string(fd));
 // UTILS_DEBUG_ONLY：只在调试构建下执行的语句块；正式发布下完全消失。
 #if defined(UTILS_DEBUG_BUILD) || defined(_DEBUG) || !defined(NDEBUG)
-#define UTILS_DEBUG_LOG(msg) ::Utils::Out::outDebugAt(__FILE__, __LINE__, (msg))
+#define UTILS_DEBUG_LOG(msg) ::Utils::Out::Debug::outDebugAt(__FILE__, __LINE__, (msg))
 #define UTILS_DEBUG_ONLY(stmt) do { stmt; } while (false)
 #else
 #define UTILS_DEBUG_LOG(msg) ((void)0)
