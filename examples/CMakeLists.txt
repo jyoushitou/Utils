@@ -1,5 +1,11 @@
-# 示例工程：演示 Utils 的服务配置、分级日志、字符串工具与优雅退出
+﻿# 示例工程：演示 Utils 的服务配置、分级日志、字符串工具与优雅退出
 add_executable(UtilsDemo ${CMAKE_CURRENT_SOURCE_DIR}/demo.cpp)
+
+# MSVC：源码/执行字符集统一 UTF-8；否则示例里的中文按系统 GBK 编译，
+# 而 Utils::init() 把控制台设成 UTF-8，库输出正常、示例输出乱码
+if(MSVC)
+    target_compile_options(UtilsDemo PRIVATE /utf-8)
+endif()
 
 # 同仓库内直接用别名目标，静态库 / 动态库都适用
 target_link_libraries(UtilsDemo PRIVATE jyoushitou::Utils)
