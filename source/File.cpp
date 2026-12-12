@@ -32,13 +32,15 @@ namespace Utils::File
         /// @details 用 shared_mutex 保护：写日志取独占锁，查询/落盘取共享或独占锁
         struct LogState
         {
-            std::shared_mutex mtx;   ///< 读写锁：写日志独占，读状态可共享
-            std::ofstream file;      ///< 常开的日志文件：避免每条日志都开关文件
-            std::string filePath;    ///< 当前日志文件完整路径
-            std::string dir;         ///< 当前日志目录（用于感知 setLogsDir 变更）
-            std::string fileDate;    ///< 当前文件对应的日期，用于跨天自动换文件
-            bool dirReady = false;   ///< 目录是否已创建（避免每条日志都 create_directories）
-            std::size_t pending = 0; ///< 距上次落盘写入的行数
+            std::shared_mutex mtx;          ///< 读写锁：写日志独占，读状态可共享
+            std::ofstream file;             ///< 常开的日志文件：避免每条日志都开关文件
+            std::string filePath;           ///< 当前日志文件完整路径
+            std::string dir;                ///< 当前日志目录（用于感知 setLogsDir 变更）
+            std::string fileDate;           ///< 当前文件对应的日期，用于跨天自动换文件
+            bool dirReady = false;          ///< 目录是否已创建（避免每条日志都 create_directories）
+            std::string buffer;             ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
+            std::size_t bufferedBytes = 0;  ///< 缓冲区当前字节数
+            std::size_t pendingLines = 0;   ///< 缓冲区当前行数
         };
 
         /// @brief 取日志状态的全局对象
@@ -48,15 +50,39 @@ namespace Utils::File
             return state;
         }
 
+        /// @brief 把内存缓冲区一次性写入日志文件（调用方持独占锁）
+        /// @param[in,out] state 日志状态
+        /// @note 整批只调用一次 write + flush，把多条日志的 I/O 合并
+        void FlushBufferLocked(LogState& state)
+        {
+            if (state.buffer.empty())
+            {
+                return;
+            }
+
+            if (!state.file.is_open())
+            {
+                return; // 文件不可用：保留缓冲区，等下次成功打开后再整批落盘
+            }
+
+            state.file.write(state.buffer.data(), static_cast<std::streamsize>(state.buffer.size()));
+            state.file.flush(); // 每批写完整批落盘，保持「最多丢一批」的既有语义
+
+            state.buffer.clear();
+            state.bufferedBytes = 0;
+            state.pendingLines = 0;
+        }
+
         /// @brief 确保日志目录与当天日志文件已就绪（调用方持独占锁）
         /// @param[in,out] state 日志状态
         /// @return 文件可用返回 true
         /// @note 目录只在变化时创建一次；文件跨天时自动关闭重开
         bool EnsureLogFileLocked(LogState& state)
         {
-            // 目录被 setLogsDir 改过：旧文件关闭，后续重新建目录/重开文件
+            // 目录被 setLogsDir 改过：先把缓冲写入旧文件再关闭，后续重新建目录/重开文件
             if (state.dir != logsdir)
             {
+                FlushBufferLocked(state);
                 state.dir = logsdir;
                 state.filePath.clear();
                 state.fileDate.clear();
@@ -77,6 +103,7 @@ namespace Utils::File
             const std::string date = Time::getNowDay();
             if (!state.file.is_open() || state.fileDate != date)
             {
+                FlushBufferLocked(state); // 跨天：先落盘旧文件，再切新文件
                 if (state.file.is_open())
                 {
                     state.file.close();
@@ -84,7 +111,6 @@ namespace Utils::File
                 state.fileDate = date;
                 state.filePath = state.dir + "/" + date + "-logs.txt";
                 state.file.open(state.filePath.c_str(), std::ios::out | std::ios::app | std::ios::binary);
-                state.pending = 0;
             }
             return state.file.is_open();
         }
@@ -100,17 +126,32 @@ namespace Utils::File
                 return;
             }
 
-            state.file.write(line.data(), static_cast<std::streamsize>(line.size()));
-            state.file.put('\n');
-            ++state.pending;
-
-            // 批量落盘：正式发布每 128 行一次；调试构建逐行落盘，保证崩溃前每条都在文件里
-            // ERROR 无论哪种构建都立即落盘
-            constexpr std::size_t kFlushEvery = kDebugBuild ? 1 : 128;
-            if (forceFlush || state.pending >= kFlushEvery)
+            // Debug 构建（以及 logBufferBytes == 0）默认不进缓冲区：
+            // 每行直接写文件并 flush，保证崩溃/断点前一定能看到最后一行。
+            const bool noBuffer = kDebugBuild || (logBufferBytes == 0);
+            if (noBuffer)
             {
+                state.file.write(line.data(), static_cast<std::streamsize>(line.size()));
+                state.file.put('\n');
                 state.file.flush();
-                state.pending = 0;
+                return;
+            }
+
+            // 先攒在内存缓冲区：整行 + 换行
+            state.buffer.append(line);
+            state.buffer.push_back('\n');
+            state.bufferedBytes += line.size() + 1;
+            ++state.pendingLines;
+
+            // 落盘条件：
+            //   1) ERROR 等强制落盘
+            //   2) 缓冲区达到 logBufferBytes
+            //   3) 攒满 128 行
+            constexpr std::size_t kFlushEveryLines = 128;
+            const bool bufferFull = (state.bufferedBytes >= logBufferBytes);
+            if (forceFlush || bufferFull || state.pendingLines >= kFlushEveryLines)
+            {
+                FlushBufferLocked(state);
             }
         }
     } // namespace
@@ -121,12 +162,12 @@ namespace Utils::File
     {
         LogState& state = GetLogState();
         std::unique_lock<std::shared_mutex> lock(state.mtx);
+        FlushBufferLocked(state); // 切目录前先把缓冲写入旧文件
         logsdir = dir;
         state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
         state.filePath.clear();
         state.fileDate.clear();
         state.dirReady = false;
-        state.pending = 0;
         if (state.file.is_open())
         {
             state.file.close();
@@ -187,11 +228,11 @@ namespace Utils::File
     {
         LogState& state = GetLogState();
         std::unique_lock<std::shared_mutex> lock(state.mtx);
+        FlushBufferLocked(state); // 先把内存缓冲整批写入
         if (state.file.is_open())
         {
             state.file.flush();
         }
-        state.pending = 0;
     }
 
     /// @brief      关闭日志文件
@@ -199,12 +240,12 @@ namespace Utils::File
     {
         LogState& state = GetLogState();
         std::unique_lock<std::shared_mutex> lock(state.mtx);
+        FlushBufferLocked(state); // 关闭前保证缓冲不丢
         if (state.file.is_open())
         {
             state.file.flush();
             state.file.close();
         }
-        state.pending = 0;
         state.fileDate.clear();
     }
 
