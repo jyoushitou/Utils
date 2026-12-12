@@ -12,6 +12,7 @@
 
 // 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
 // 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
+#include "ReturnCode.h"
 #include "UtilsExport.h"
 
 namespace Utils::String
@@ -35,8 +36,8 @@ namespace Utils::String
     /// @brief      忽略大小写的 ASCII 比较
     /// @param[in]  left  左值
     /// @param[in]  right 右值
-    /// @return     长度与内容（忽略大小写）都相同时返回 true
-    Utils_API bool EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
+    /// @return     长度与内容（忽略大小写）都相同返回 Success，否则返回 NotMatched
+    Utils_API ReturnCode EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
 
     /// @brief      数据分词
     /// @details    按指定分隔符切分字符串，默认以 | 为区分

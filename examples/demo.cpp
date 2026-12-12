@@ -41,7 +41,7 @@ int main()
     Utils::Out::outMsg("NormalizeKey   : " + Utils::String::NormalizeKey("Service_ID"));
     Utils::Out::outMsg("Unquote        : " + Utils::String::Unquote("\"quoted\""));
     Utils::Out::outMsg(std::string("EqualsIgnoreCase: ") +
-                       (Utils::String::EqualsIgnoreCase("uSeR", "User") ? "true" : "false"));
+                       (Utils::String::EqualsIgnoreCase("uSeR", "User") == Utils::ReturnCode::Success ? "true" : "false"));
     Utils::Out::outMsg("split          : " + std::to_string(Utils::String::split("a|b|c", 0, '|').size()) + " 段");
 
     // 4) 并发日志：读写锁保证整行输出，不会互相穿插

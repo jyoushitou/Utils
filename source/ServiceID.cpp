@@ -412,7 +412,7 @@ namespace Utils::ServiceID
         // 遍历
         for (const Id candidate : kAllServiceIDs)
         {
-            if (Utils::String::EqualsIgnoreCase(ServiceName(candidate), name))
+            if (Utils::String::EqualsIgnoreCase(ServiceName(candidate), name) == ReturnCode::Success)
             {
                 id = candidate;
                 return ReturnCode::Success;

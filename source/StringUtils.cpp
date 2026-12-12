@@ -66,12 +66,12 @@ namespace Utils::String
     /// @brief      忽略大小写的 ASCII 比较
     /// @param[in]  left  左值
     /// @param[in]  right 右值
-    /// @return     长度与内容（忽略大小写）都相同时返回 true
-    bool EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept
+    /// @return     长度与内容（忽略大小写）都相同返回 Success，否则 NotMatched
+    ReturnCode EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept
     {
         if (left.size() != right.size())
         {
-            return false;
+            return ReturnCode::NotMatched;
         }
 
         for (std::size_t i = 0; i < left.size(); ++i)
@@ -82,10 +82,10 @@ namespace Utils::String
             const unsigned char lowerB = (b >= 'A' && b <= 'Z') ? static_cast<unsigned char>(b - 'A' + 'a') : b;
             if (lowerA != lowerB)
             {
-                return false;
+                return ReturnCode::NotMatched;
             }
         }
-        return true;
+        return ReturnCode::Success;
     }
 
     /// @brief      数据分词

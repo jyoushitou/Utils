@@ -17,7 +17,7 @@
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v2.7.0**：
+格式 `v主版本.功能版本.修复版本`，当前 **v2.8.0**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -191,8 +191,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.7.0 标签构建
-# （需先打好 v2.7.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v2.8.0 标签构建
+# （需先打好 v2.8.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -436,7 +436,7 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 | 日志落盘 | 每行直写 + flush（不走缓冲区，崩溃也不丢） | 每 64KB / 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 2.7.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 2.8.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
@@ -597,7 +597,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
 | 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Input`（读取）；写读接口返回 `Utils::ReturnCode` |
 | 输出     | `Utils::Out`    | 分级日志（`outDebug/outMsg/outWarn/outErr`）、级别与控制台开关、并发安全输出 |
-| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `EqualsIgnoreCase` / `split` |
+| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `split` |
 
 ## 许可证
 
