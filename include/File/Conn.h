@@ -43,6 +43,13 @@ namespace Utils::File::Conn
     /// @warning    目录不存在时会尝试创建
     Utils_API Utils::ReturnCode setLogsDir(const std::string dir);
 
+    /// @brief      检查目录
+    /// @details    只检查不创建：目录存在且确实是目录才算成功
+    /// @param[in]  dir 目录路径
+    /// @return     存在且是目录 Success；不存在 NotFound；路径存在但不是目录 NotMatched；
+    ///             路径为空 InvalidParam；文件系统错误 IoError
+    Utils_API Utils::ReturnCode checkDir(const std::string& dir);
+
     /// @brief      检查日志目录
     /// @details    目录不存在则递归创建；已存在视为成功
     /// @param[in]  dir 待创建的目录
