@@ -42,7 +42,10 @@ Utils/
 │  ├─ File/                    # 文件子模块
 │  │  ├─ Conn.h                # 文件连接/日志状态/缓冲区/存在性检查
 │  │  ├─ Out.h                 # 文件与日志输出：outFileAdd / outFileWirte / outLog / flushLog
-│  │  └─ Input.h               # 文件读取：readFile / readAllLines / readLine / readLines
+│  │  ├─ Input.h               # 文件读取总入口（readFile + Line）
+│  │  └─ Input/
+│  │     ├─ FileString.h       # FileString 行集合
+│  │     └─ Line.h             # readAllLines / readLine
 │  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
 │  ├─ Out.h                    # 输出模块总入口（包含下面三组）
 │  ├─ Out/                     # 输出子模块
@@ -60,7 +63,11 @@ Utils/
 │  │  ├─ Conn.cpp              # 公开接口：目录工具 / 配置 / 日志路径
 │  │  ├─ Detail.cpp            # 内部实现：日志状态、缓冲区、文件切换
 │  │  ├─ Out.cpp               # 文件/日志写入
-│  │  ├─ Input.cpp             # 文件读取
+│  │  ├─ Input/                # 文件读取实现
+│  │  │  ├─ Input.cpp          # readFile
+│  │  │  ├─ Line.cpp           # readAllLines / readLine
+│  │  │  ├─ Internal.cpp       # 读取内部工具
+│  │  │  └─ Internal.h         # 内部接口（不安装）
 │  │  └─ Detail.h              # 文件模块内部接口（不安装）
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
@@ -551,7 +558,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Input.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Input.h`、`include/File/Input/FileString.h`、`include/File/Input/Line.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
 
