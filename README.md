@@ -1,4 +1,4 @@
-# Utils
+﻿# Utils
 
 通用的 C++ 工具库，提供 **I/O 输出、文件读写、时间处理与程序优雅退出** 等基础设施，供上位项目直接复用。
 
@@ -500,7 +500,8 @@ int main()
 
     // 5) 文件与日志
     Utils::File::Conn::setLogsDir("logs");        // 自定义日志目录（默认即 "logs"）
-    Utils::File::Conn::createDir("logs");         // 目录不存在则创建
+    Utils::File::Conn::ensureDir("logs");        // 确保目录存在（已存在也算成功）
+    Utils::File::Conn::createDir("logs2");       // 严格创建（已存在返回 AlreadyExists）
     Utils::File::Out::outLog("写入一条日志");     // 写入日志文件
     Utils::File::Out::outFileAdd("data.txt", "追加一行\n"); // 追加写文件，返回 Utils::ReturnCode
     Utils::File::Out::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件，返回 Utils::ReturnCode

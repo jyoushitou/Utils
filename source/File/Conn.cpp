@@ -236,8 +236,8 @@ namespace Utils::File::Conn
         }
 
         LogState& state = GetLogState();
-        
-        //设置缓冲区大小
+
+        // 设置缓冲区大小
         {
             std::unique_lock<std::shared_mutex> lock(state.mtx); // 与写日志线程同步
             logBufferBytes = logBufferLen * kBytesPerKb;
@@ -253,7 +253,7 @@ namespace Utils::File::Conn
     Utils::ReturnCode setLogsDir(const std::string dir)
     {
         // 提前确认目录可用（不存在则创建），避免把错误推迟到写日志时
-        const Utils::ReturnCode dirResult = createDir(dir);
+        const Utils::ReturnCode dirResult = ensureDir(dir);
         if (dirResult != Utils::ReturnCode::Success)
         {
             return dirResult;
@@ -307,19 +307,40 @@ namespace Utils::File::Conn
         }
         if (!isDir)
         {
-            return Utils::ReturnCode::NotMatched; // 路径存在，但不是目录
+            return Utils::ReturnCode::NotMatched; // 路存在，但不是目录
         }
         return Utils::ReturnCode::Success;
     }
 
-    /// @brief      检查日志目录
-    /// @details    目录不存在则递归创建；已存在视为成功
-    /// @param[in]  dir 待创建的目录
+    namespace
+    {
+        /// @brief 目录创建错误 → ReturnCode
+        /// @param[in] ec 文件系统错误码
+        Utils::ReturnCode MapDirError(const std::error_code& ec)
+        {
+            if (ec == std::errc::permission_denied)
+            {
+                return Utils::ReturnCode::PermissionDenied;
+            }
+            if (ec == std::errc::file_exists || ec == std::errc::is_a_directory)
+            {
+                return Utils::ReturnCode::AlreadyExists; // 同名文件/目录冲突
+            }
+            if (ec == std::errc::invalid_argument || ec == std::errc::filename_too_long)
+            {
+                return Utils::ReturnCode::InvalidParam;
+            }
+            return Utils::ReturnCode::IoError;
+        }
+    } // namespace
+
+    /// @brief      确保目录存在
+    /// @details    目录不存在则递归创建；已存在视为成功（幂等）
+    /// @param[in]  dir 目录路径
     /// @return     成功 Success；参数为空 InvalidParam；权限不足 PermissionDenied；
     ///             同名文件冲突 AlreadyExists；其他失败 IoError
-    Utils::ReturnCode createDir(const std::string& dir)
+    Utils::ReturnCode ensureDir(const std::string& dir)
     {
-        // 判断传入参数是否为空
         if (dir.empty())
         {
             return Utils::ReturnCode::InvalidParam;
@@ -331,22 +352,29 @@ namespace Utils::File::Conn
         {
             return Utils::ReturnCode::Success;
         }
+        return MapDirError(ec);
+    }
 
-        // std::error_code 是类型不是枚举，不能写 std::error_code::xxx；
-        // 要和标准错误枚举 std::errc 比较（会按 error_condition 归一化）
-        if (ec == std::errc::permission_denied)
-        {
-            return Utils::ReturnCode::PermissionDenied;
-        }
-        if (ec == std::errc::file_exists || ec == std::errc::is_a_directory)
-        {
-            return Utils::ReturnCode::AlreadyExists; // 同名文件/目录冲突
-        }
-        if (ec == std::errc::invalid_argument || ec == std::errc::filename_too_long)
+    /// @brief      严格创建目录
+    /// @details    目录已存在不算成功；不存在则递归创建
+    /// @param[in]  dir 待创建的目录
+    /// @return     创建成功 Success；已存在 AlreadyExists；参数为空 InvalidParam；
+    ///             权限不足 PermissionDenied；其他失败 IoError
+    Utils::ReturnCode createDir(const std::string& dir)
+    {
+        if (dir.empty())
         {
             return Utils::ReturnCode::InvalidParam;
         }
-        return Utils::ReturnCode::IoError;
+
+        std::error_code ec;
+        // create_directories 返回 false 表示目标目录本来就已经存在
+        const bool created = std::filesystem::create_directories(dir, ec);
+        if (ec)
+        {
+            return MapDirError(ec);
+        }
+        return created ? Utils::ReturnCode::Success : Utils::ReturnCode::AlreadyExists;
     }
 
     /// @brief      获取当前日志文件路径
