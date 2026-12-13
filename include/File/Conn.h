@@ -29,6 +29,12 @@ namespace Utils::File::Conn
     ///             设为 0 表示不缓冲（每行直接写文件）
     inline std::size_t logBufferBytes = 64 * 1024;
 
+    /// @brief      设置日志写缓冲区大小
+    /// @param[in]  logBufferLen 写缓冲区大小，单位 KB，默认 64
+    /// @return     成功 Success；传入 0 或换算后溢出返回 InvalidParam
+    /// @note       仅 Release 生效；Debug 构建仍逐行直写
+    Utils_API Utils::ReturnCode setLogsBufferLength(std::size_t logBufferLen = 64);
+
     /// @brief      设置自定义的日志文件目录
     /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开
     /// @param[in]  dir 日志目录路径

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <mutex>
 #include <shared_mutex>
 #include <string>
@@ -216,6 +217,34 @@ namespace Utils::File::Conn
             }
         }
     } // namespace Detail
+
+    /// @brief      设置日志写缓冲区大小
+    /// @param[in]  logBufferLen 写缓冲区大小，单位 KB，默认 64
+    /// @return     成功 Success；传入 0 或换算后溢出返回 InvalidParam
+    Utils::ReturnCode setLogsBufferLength(std::size_t logBufferLen)
+    {
+        if (logBufferLen == 0)
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+
+        // KB → 字节，并防止乘法溢出
+        constexpr std::size_t kBytesPerKb = 1024;
+        if (logBufferLen > (std::numeric_limits<std::size_t>::max() / kBytesPerKb))
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+
+        LogState& state = GetLogState();
+        
+        //设置缓冲区大小
+        {
+            std::unique_lock<std::shared_mutex> lock(state.mtx); // 与写日志线程同步
+            logBufferBytes = logBufferLen * kBytesPerKb;
+        }
+
+        return Utils::ReturnCode::Success;
+    }
 
     /// @brief      设置自定义的日志文件目录
     /// @param[in]  dir 日志目录路径
