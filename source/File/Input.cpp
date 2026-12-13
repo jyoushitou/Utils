@@ -49,16 +49,29 @@ namespace Utils::File::Input
         return ReturnCode::Success;
     }
 
-    /// @brief      按行读取文件
-    /// @param[in]  path 文件路径
-    /// @return     行列表（去掉行尾 \r）；文件打不开返回空列表
-    std::vector<std::string> readLines(const std::string& path)
+    /// @brief      按行读取文件（带返回码）
+    /// @param[in]  path  文件路径
+    /// @param[out] lines 行列表（调用前清空）
+    /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
+    ReturnCode readLines(const std::string& path, FileString& lines)
     {
-        std::vector<std::string> lines;
+        lines.clear();
+
+        if (path.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
+        const ReturnCode existResult = Conn::exists(path);
+        if (existResult != ReturnCode::Success)
+        {
+            return existResult;
+        }
+
         std::ifstream in(path.c_str(), std::ios::binary);
         if (!in)
         {
-            return lines;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
         }
 
         std::string line;
@@ -71,6 +84,21 @@ namespace Utils::File::Input
             }
             lines.push_back(line);
         }
+
+        if (in.bad())
+        {
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
+        }
+        return ReturnCode::Success;
+    }
+
+    /// @brief      按行读取文件
+    /// @param[in]  path 文件路径
+    /// @return     行列表（去掉行尾 \r）；文件打不开返回空列表
+    FileString readLines(const std::string& path)
+    {
+        FileString lines;
+        (void)readLines(path, lines); // 便捷版本忽略具体错误原因
         return lines;
     }
 } // namespace Utils::File::Input

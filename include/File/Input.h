@@ -14,6 +14,9 @@
 
 namespace Utils::File::Input
 {
+    /// @brief 文件行集合：一行一个元素
+    using FileString = std::vector<std::string>;
+
     /// @brief      读取整个文件
     /// @param[in]  path    文件路径
     /// @param[out] content 文件内容（二进制原样，不翻译换行）
@@ -24,5 +27,12 @@ namespace Utils::File::Input
     /// @brief      按行读取文件
     /// @param[in]  path 文件路径
     /// @return     行列表（去掉行尾 \r，兼容 CRLF）；文件打不开返回空列表
-    Utils_API std::vector<std::string> readLines(const std::string& path);
+    /// @note       需要区分失败原因时用下面的带返回码重载
+    Utils_API FileString readLines(const std::string& path);
+
+    /// @brief      按行读取文件（带返回码）
+    /// @param[in]  path  文件路径
+    /// @param[out] lines 行列表（调用前会清空；失败时可能为空）
+    /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
+    Utils_API ReturnCode readLines(const std::string& path, FileString& lines);
 } // namespace Utils::File::Input
