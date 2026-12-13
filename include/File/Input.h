@@ -1,4 +1,4 @@
-/// @file        File/Input.h
+﻿/// @file        File/Input.h
 /// @brief       文件读取总入口
 /// @author      jyoushitou
 /// @date        2026-12-12
@@ -8,6 +8,7 @@
 
 #include <string>
 
+#include "File/Input/Cursor.h"
 #include "File/Input/FileString.h"
 #include "File/Input/Line.h"
 #include "ReturnCode.h"

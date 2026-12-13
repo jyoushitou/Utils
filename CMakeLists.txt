@@ -85,9 +85,10 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File.h # 文件模块总入口（Conn / Out / Input）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Out.h # 文件与日志输出
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取总入口（readFile + Line）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取总入口（readFile + Line/Cursor）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/FileString.h # 文件行集合 FileString
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Line.h # 按行读取：readAllLines / readLine
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Cursor.h # 游标读取：readLines
     ${CMAKE_CURRENT_SOURCE_DIR}/include/LogLevel.h # 日志级别枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out.h # 输出模块总入口（Conn / Debug / Release）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Conn.h # 控制台连接与日志级别/开关/落盘
@@ -107,6 +108,7 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Out.cpp # 文件与日志输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Input.cpp # readFile 实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Line.cpp # readAllLines / readLine 实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Cursor.cpp # readLines 游标实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Internal.cpp # 文件读取内部工具
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Internal.h # 文件读取内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.h # 文件模块内部接口（不安装）
