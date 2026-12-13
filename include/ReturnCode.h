@@ -23,6 +23,11 @@ namespace Utils
         InternalError = 51,    ///< 服务内部未知异常
         ConfigLoadFail = 52,   ///< 配置加载失败
         IoError = 53,          ///< 文件读写、IO 失败
+        PathTooLong = 54,      ///< 路径/文件名过长
+        NotDirectory = 55,     ///< 路径不是目录
+        ReadOnlyFileSystem = 56, ///< 只读文件系统
+        NoSpaceLeft = 57,      ///< 磁盘空间不足
+        TooManyOpenFiles = 58, ///< 打开文件数超限
         Timeout = 61,          ///< 请求超时
         Busy = 62              ///< 服务繁忙、限流
     };

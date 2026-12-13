@@ -100,10 +100,11 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
 
 set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Exit.cpp # 优雅退出实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Conn.cpp # 文件连接与日志文件状态实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Conn.cpp # 文件连接与目录/配置接口实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.cpp # 文件模块内部实现（日志状态/缓冲区/文件切换）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Out.cpp # 文件与日志输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input.cpp # 文件读取实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/ConnInternal.h # 文件模块内部接口（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.h # 文件模块内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Conn.cpp # 控制台连接与日志级别/开关/落盘实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现

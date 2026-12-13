@@ -8,7 +8,7 @@
 #include <iostream>
 #include <string>
 
-#include "ConnInternal.h"
+#include "Detail.h"
 #include "File/Out.h"
 
 namespace Utils::File::Out
