@@ -1,4 +1,4 @@
-/// @file        Out/Conn.cpp
+﻿/// @file        Out/Conn.cpp
 /// @brief       输出控制台连接与配置
 /// @author      jyoushitou
 /// @date        2026-12-12
@@ -164,11 +164,11 @@ namespace Utils::Out::Conn
         }
 
         /// @brief 统一出口：级别过滤 → 组装 → 控制台 + 文件（两个接收端各自加锁）
-        void Emit(LogLevel level, const std::string& msg)
+        ReturnCode Emit(LogLevel level, const std::string& msg)
         {
             if (static_cast<int>(level) < LogLevelRef().load(std::memory_order_relaxed))
             {
-                return; // 低于当前级别：直接丢弃
+                return ReturnCode::Inactive; // 低于当前级别：直接丢弃
             }
 
             const std::string line = BuildLogLine(level, msg);
@@ -181,15 +181,16 @@ namespace Utils::Out::Conn
 
             // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁，将整行写入file
             Log::appendLogLine(line, level == LogLevel::Error);
+            return ReturnCode::Success;
         }
     } // namespace
 
     namespace Detail
     {
         /// @brief 统一输出入口（内部）
-        void emit(LogLevel level, const std::string& msg)
+        ReturnCode emit(LogLevel level, const std::string& msg)
         {
-            Emit(level, msg);
+            return Emit(level, msg);
         }
 
         /// @brief 级别名称（内部）
