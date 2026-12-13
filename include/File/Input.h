@@ -28,11 +28,11 @@ namespace Utils::File::Input
     /// @param[in]  path 文件路径
     /// @return     行列表（去掉行尾 \r，兼容 CRLF）；文件打不开返回空列表
     /// @note       需要区分失败原因时用下面的带返回码重载
-    Utils_API FileString readLines(const std::string& path);
+    Utils_API FileString readAllLines(const std::string& path);
 
     /// @brief      按行读取文件（带返回码）
     /// @param[in]  path  文件路径
     /// @param[out] lines 行列表（调用前会清空；失败时可能为空）
     /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
-    Utils_API ReturnCode readLines(const std::string& path, FileString& lines);
+    Utils_API ReturnCode readAllLines(const std::string& path, FileString& lines);
 } // namespace Utils::File::Input

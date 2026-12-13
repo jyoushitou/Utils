@@ -42,7 +42,7 @@ Utils/
 │  ├─ File/                    # 文件子模块
 │  │  ├─ Conn.h                # 文件连接/日志状态/缓冲区/存在性检查
 │  │  ├─ Out.h                 # 文件与日志输出：outFileAdd / outFileWirte / outLog / flushLog
-│  │  └─ Input.h               # 文件读取：readFile / readLines
+│  │  └─ Input.h               # 文件读取：readFile / readAllLines
 │  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
 │  ├─ Out.h                    # 输出模块总入口（包含下面三组）
 │  ├─ Out/                     # 输出子模块
@@ -508,7 +508,7 @@ int main()
     Utils::File::Out::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件，返回 Utils::ReturnCode
     std::string text;
     Utils::File::Input::readFile("data.txt", text);          // 读取整个文件，返回 Utils::ReturnCode
-    const auto lines = Utils::File::Input::readLines("data.txt"); // 按行读取
+    const auto lines = Utils::File::Input::readAllLines("data.txt"); // 按行读取
 
     // 6) 优雅退出：注册停止回调，阻塞等待退出信号
     Utils::Exit::registerStopCallback([](){

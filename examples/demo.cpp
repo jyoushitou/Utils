@@ -22,7 +22,7 @@ int main()
                        " fromFile=" + (config.fromFile ? "true" : "false"));
 
     // 2) 文件输入：按行读取 service.txt（验证 File/Input 子模块）
-    const std::vector<std::string> serviceLines = Utils::File::Input::readLines("service.txt");
+    const std::vector<std::string> serviceLines = Utils::File::Input::readAllLines("service.txt");
     Utils::Out::Release::outMsg("service.txt 行数：" + std::to_string(serviceLines.size()) +
                        "，存在=" + (Utils::File::Conn::exists("service.txt") == Utils::ReturnCode::Success ? "true" : "false"));
 

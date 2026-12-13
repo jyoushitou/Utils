@@ -53,7 +53,7 @@ namespace Utils::File::Input
     /// @param[in]  path  文件路径
     /// @param[out] lines 行列表（调用前清空）
     /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
-    ReturnCode readLines(const std::string& path, FileString& lines)
+    ReturnCode readAllLines(const std::string& path, FileString& lines)
     {
         lines.clear();
 
@@ -95,10 +95,10 @@ namespace Utils::File::Input
     /// @brief      按行读取文件
     /// @param[in]  path 文件路径
     /// @return     行列表（去掉行尾 \r）；文件打不开返回空列表
-    FileString readLines(const std::string& path)
+    FileString readAllLines(const std::string& path)
     {
         FileString lines;
-        (void)readLines(path, lines); // 便捷版本忽略具体错误原因
+        (void)readAllLines(path, lines); // 便捷版本忽略具体错误原因
         return lines;
     }
 } // namespace Utils::File::Input
