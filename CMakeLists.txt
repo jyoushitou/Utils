@@ -1,4 +1,4 @@
-﻿# =============================================================================
+# =============================================================================
 #  Utils 库的构建脚本（逐行注释版）
 # -----------------------------------------------------------------------------
 #  本文件做三件事：
@@ -25,10 +25,10 @@ cmake_minimum_required(VERSION 3.16) # 最低版本要求：install(EXPORT)、Ge
 #   · 不兼容的大改：第一位 +1，由人工判断
 # 改动这里后必须同步两处，否则 vcpkg 包与库内自述版本会不一致：
 #   1) ports/jyoushitou-utils/vcpkg.json 的 "version"
-#   2) 提交后打标签：git tag v2.9.1
+#   2) 提交后打标签：git tag v3.0.0
 
 project(Utils # 项目名：决定 Utils_SOURCE_DIR、Utils_BINARY_DIR 等变量，也是包名
-    VERSION 2.9.1 # 项目版本号（v2.9.1：Utils.h/Utils.cpp 收敛为总入口与构建模式）
+    VERSION 3.0.0 # 项目版本号（v3.0.0：File/Input/Log 拆分，Out 接口返回 ReturnCode）
     DESCRIPTION "I/O、时间与优雅退出的工具库" # 项目描述：会写进包配置，供使用方 IDE 展示
     HOMEPAGE_URL "" # 项目主页：暂空（有官网或仓库地址时可填 https://github.com/jyoushitou/Utils）
     LANGUAGES CXX # 只启用 C++：纯 C++ 库无需 C 编译器，也避免多余的工具链检查
