@@ -25,15 +25,21 @@ namespace Utils::File::Input
             return ReturnCode::InvalidParam;
         }
 
+        // 先判断路径是否存在，再打开：不存在返回 NotFound，存在但打不开才是 IoError
+        std::error_code ec;
+        const bool fileExists = std::filesystem::exists(path, ec);
+        if (ec)
+        {
+            return ReturnCode::IoError;
+        }
+        if (!fileExists)
+        {
+            return ReturnCode::NotFound;
+        }
+
         std::ifstream in(path.c_str(), std::ios::binary);
         if (!in)
         {
-            std::error_code ec;
-            const bool fileExists = std::filesystem::exists(path, ec);
-            if (!fileExists && !ec)
-            {
-                return ReturnCode::NotFound;
-            }
             return ReturnCode::IoError;
         }
 
