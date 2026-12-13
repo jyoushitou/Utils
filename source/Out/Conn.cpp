@@ -1,4 +1,4 @@
-﻿/// @file        Out/Conn.cpp
+/// @file        Out/Conn.cpp
 /// @brief       输出控制台连接与配置
 /// @author      jyoushitou
 /// @date        2026-12-12
@@ -26,6 +26,7 @@
 #endif
 
 #include "File/Out.h"
+#include "Log.h"
 #include "Out/Conn.h"
 #include "OutInternal.h"
 #include "ServiceID.h"
@@ -179,7 +180,7 @@ namespace Utils::Out::Conn
             }
 
             // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁，将整行写入file
-            File::Out::appendLogLine(line, level == LogLevel::Error);
+            Log::appendLogLine(line, level == LogLevel::Error);
         }
     } // namespace
 
@@ -231,6 +232,6 @@ namespace Utils::Out::Conn
     /// @brief      立即把日志刷入磁盘
     void flush()
     {
-        File::Out::flushLog();
+        Log::flushLog();
     }
 } // namespace Utils::Out::Conn

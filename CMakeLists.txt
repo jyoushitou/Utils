@@ -83,6 +83,7 @@ endif() # 顶层专属设置结束
 set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 IDE 分组与安装
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Exit.h # 优雅退出与停止回调注册
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File.h # 文件模块总入口（Conn / Out / Input）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Log.h # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Out.h # 文件与日志输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取总入口（readFile + Line/Cursor）
@@ -111,6 +112,7 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Internal.cpp # 文件读取内部工具
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Internal.h # 文件读取内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.h # 文件模块内部接口（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Log.cpp # 日志文件输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Conn.cpp # 控制台连接与日志级别/开关/落盘实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
