@@ -317,7 +317,7 @@ namespace Utils::File::Conn
     /// @param[in]  dir 待创建的目录
     /// @return     成功 Success；参数为空 InvalidParam；权限不足 PermissionDenied；
     ///             同名文件冲突 AlreadyExists；其他失败 IoError
-    Utils::ReturnCode createDir(std::string dir)
+    Utils::ReturnCode createDir(const std::string& dir)
     {
         // 判断传入参数是否为空
         if (dir.empty())

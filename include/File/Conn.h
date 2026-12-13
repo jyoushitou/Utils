@@ -55,7 +55,7 @@ namespace Utils::File::Conn
     /// @param[in]  dir 待创建的目录
     /// @return     成功 Success；参数为空 InvalidParam；权限不足 PermissionDenied；
     ///             同名文件冲突 AlreadyExists；其他失败 IoError
-    Utils_API Utils::ReturnCode createDir(std::string dir);
+    Utils_API Utils::ReturnCode createDir(const std::string& dir);
 
     /// @brief      获取当前日志文件路径
     /// @return     形如 `logs/2026-11-30-logs.txt`；尚未写入过日志时返回将要使用的路径
