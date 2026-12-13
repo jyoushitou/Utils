@@ -285,9 +285,17 @@ namespace Utils::File::Detail
         {
             return Utils::ReturnCode::PermissionDenied;
         }
-        if (ec == std::errc::file_exists || ec == std::errc::is_a_directory)
+        if (ec == std::errc::file_exists)
         {
             return Utils::ReturnCode::AlreadyExists; // 同名文件/目录冲突
+        }
+        if (ec == std::errc::is_a_directory)
+        {
+            return Utils::ReturnCode::NotDirectory; // 需要文件，但路径是目录
+        }
+        if (ec == std::errc::no_such_file_or_directory)
+        {
+            return Utils::ReturnCode::NotFound;
         }
         if (ec == std::errc::filename_too_long)
         {

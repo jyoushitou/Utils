@@ -43,13 +43,13 @@ namespace Utils::File::Input
         std::ifstream in(path.c_str(), std::ios::binary);
         if (!in)
         {
-            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
         }
 
         content.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         if (in.bad())
         {
-            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
         }
         return ReturnCode::Success;
     }
