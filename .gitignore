@@ -13,3 +13,4 @@ logs/
 vcpkg_installed/
 build-mingw/
 build-x64/
+demo-dir/
