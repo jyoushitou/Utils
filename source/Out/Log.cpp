@@ -1,4 +1,4 @@
-﻿/// @file        Log.cpp
+﻿/// @file        Out/Log.cpp
 /// @brief       日志文件输出
 /// @author      jyoushitou
 /// @date        2026-12-13
@@ -6,10 +6,10 @@
 
 #include <string>
 
-#include "File/Detail.h"
-#include "Log.h"
+#include "../File/Detail.h"
+#include "Out/Log.h"
 
-namespace Utils::Log
+namespace Utils::Out::Log
 {
     /// @brief      写入日志
     /// @param[in]  msg 日志内容
@@ -37,4 +37,4 @@ namespace Utils::Log
     {
         File::Conn::Detail::flushOnCrash();
     }
-} // namespace Utils::Log
+} // namespace Utils::Out::Log

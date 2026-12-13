@@ -46,12 +46,12 @@ Utils/
 │  │  └─ Input/
 │  │     ├─ Line.h             # readAllLines / readLine
 │  │     └─ Cursor.h           # readLines（游标）
-│  ├─ Log.h                    # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
 │  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
-│  ├─ Out.h                    # 输出模块总入口（包含下面三组）
+│  ├─ Out.h                    # 输出模块总入口（包含下面四组）
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
 │  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
+│  │  ├─ Log.h                 # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
 │  │  └─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
 │  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
@@ -71,11 +71,11 @@ Utils/
 │  │  │  ├─ Internal.cpp       # 读取内部工具
 │  │  │  └─ Internal.h         # 内部接口（不安装）
 │  │  └─ Detail.h              # 文件模块内部接口（不安装）
-│  ├─ Log.cpp                  # 日志文件输出实现
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
 │  │  ├─ Debug.cpp             # 调试输出
-│  │  ├─ Release.cpp           # 普通输出
+│  │  ├─ Log.cpp               # 日志文件输出实现
+│  │  └─ Release.cpp           # 普通输出
 │  │  └─ OutInternal.h         # 输出模块内部接口（不安装）
 │  ├─ ServiceID.cpp            # 服务ID模块实现
 │  ├─ StringUtils.cpp          # 字符串工具实现
@@ -169,7 +169,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Input.h`）、`Log.h`、`LogLevel.h`、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Release.h`）、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Input.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -418,12 +418,12 @@ Utils::Out::Release::outErr("错误");                        // 立即落盘，
 Utils::Out::Conn::setLogLevel(Utils::LogLevel::Warn);     // 低于 Warn 的日志连格式化都不做
 Utils::Out::Conn::setConsoleEnabled(false);               // 只写文件，不刷终端（吞吐更高）
 Utils::Out::Conn::setConsoleEnabled(true);
-Utils::Out::Conn::flush();                                // 等价于 Utils::Log::flushLog()
-Utils::Log::flushLog();                                    // 需要「写完立刻可见」时手动落盘
+Utils::Out::Conn::flush();                                // 等价于 Utils::Out::Log::flushLog()
+Utils::Out::Log::flushLog();                                    // 需要「写完立刻可见」时手动落盘
 std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-logs.txt
 ```
 
-`Utils::Log::outLog(msg)` 仍是「原样追加一行」（不加时间戳/前缀），需要带格式的日志用 `Out::Release::out*`。
+`Utils::Out::Log::outLog(msg)` 仍是「原样追加一行」（不加时间戳/前缀），需要带格式的日志用 `Out::Release::out*`。
 
 ### 并发与性能设计
 
@@ -513,7 +513,7 @@ int main()
     Utils::File::Conn::setLogsDir("logs");        // 自定义日志目录（默认即 "logs"）
     Utils::File::Conn::ensureDir("logs");        // 确保目录存在（已存在也算成功）
     Utils::File::Conn::createDir("logs2");       // 严格创建（已存在返回 AlreadyExists）
-    Utils::Log::outLog("写入一条日志");           // 写入日志文件
+    Utils::Out::Log::outLog("写入一条日志");           // 写入日志文件
     Utils::File::Out::outFileAdd("data.txt", "追加一行\n"); // 追加写文件，返回 Utils::ReturnCode
     Utils::File::Out::outFileWirte("data.txt", "覆盖内容\n"); // 覆写文件，返回 Utils::ReturnCode
     std::string text;
@@ -561,7 +561,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
 
@@ -628,7 +628,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
 | 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Input`（读取）；写读接口返回 `Utils::ReturnCode` |
-| 日志文件 | `Utils::Log`    | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘） |
+| 日志文件 | `Utils::Out::Log`    | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘） |
 | 输出 | `Utils::Out` | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush） |
 | 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `split` |
 
