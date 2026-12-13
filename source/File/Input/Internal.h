@@ -1,7 +1,9 @@
 ﻿#pragma once
 
+#include <cstddef>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include "ReturnCode.h"
 
@@ -16,4 +18,13 @@ namespace Utils::File::Input::Detail
 
     /// @brief 把当前 errno 映射为 ReturnCode
     ReturnCode MapLastError();
+
+    /// @brief 从 startLine（0 基）开始读 count 行
+    /// @param[in]  path      文件路径
+    /// @param[in]  startLine 起始行号，0 表示第一行
+    /// @param[in]  count     读取行数；0 表示不读
+    /// @param[out] lines     行列表（调用前清空）
+    /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
+    ReturnCode ReadRange(const std::string& path, std::size_t startLine, std::size_t count,
+                         std::vector<std::string>& lines);
 } // namespace Utils::File::Input::Detail

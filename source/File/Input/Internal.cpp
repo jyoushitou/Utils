@@ -53,4 +53,54 @@ namespace Utils::File::Input::Detail
         }
         return ReturnCode::Success;
     }
+
+    /// @brief 从 startLine（0 基）开始读 count 行
+    /// @param[in]  path      文件路径
+    /// @param[in]  startLine 起始行号，0 表示第一行
+    /// @param[in]  count     读取行数；0 表示不读
+    /// @param[out] lines     行列表（调用前清空）
+    /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
+    ReturnCode ReadRange(const std::string& path, std::size_t startLine, std::size_t count,
+                         std::vector<std::string>& lines)
+    {
+        lines.clear();
+
+        std::ifstream in;
+        const ReturnCode openResult = OpenRead(path, in);
+        if (openResult != ReturnCode::Success)
+        {
+            return openResult;
+        }
+
+        if (count == 0)
+        {
+            return ReturnCode::Success;
+        }
+
+        std::string current;
+        std::size_t index = 0;
+        while (std::getline(in, current))
+        {
+            StripCr(current);
+            if (index >= startLine)
+            {
+                lines.push_back(current);
+                if (lines.size() == count)
+                {
+                    return ReturnCode::Success;
+                }
+            }
+            ++index;
+        }
+
+        if (in.bad())
+        {
+            return MapLastError();
+        }
+        if (lines.empty() && startLine >= index)
+        {
+            return ReturnCode::EndOfFile; // 起始行已经超过文件末尾
+        }
+        return ReturnCode::Success;
+    }
 } // namespace Utils::File::Input::Detail

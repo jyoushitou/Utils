@@ -25,13 +25,19 @@ namespace Utils::File::Input
     Utils_API ReturnCode readLines(const std::string& path, std::size_t startLine, std::size_t count, FileString& lines);
 
     /// @brief      从当前游标自动继续读取若干行（0 基）
-    /// @details    内部用 map 按路径记录当前位置；读取成功后游标自动后移
     /// @param[in]  path  文件路径
     /// @param[in]  count 读取行数；0 表示不读
     /// @param[out] lines 行列表（调用前会清空）
     /// @return     同 4 参数版本
     /// @note       游标是进程内状态，路径字符串相同即视为同一个游标；文件被替换后请手动 resetCursor
     Utils_API ReturnCode readLines(const std::string& path, std::size_t count, FileString& lines);
+
+    /// @brief      从当前游标自动继续读取若干行，直接返回行列表
+    /// @param[in]  path  文件路径
+    /// @param[in]  count 读取行数；0 表示不读
+    /// @return     行列表；失败或已到末尾时返回空列表
+    /// @note       需要区分 NotFound / EndOfFile 等原因时用 3 参数版本
+    Utils_API FileString readLines(const std::string& path, std::size_t count);
 
     /// @brief      获取当前游标位置（0 基）
     /// @param[in]  path 文件路径

@@ -28,48 +28,11 @@ namespace Utils::File::Input
     /// @param[in]  startLine 起始行号，0 表示第一行
     /// @param[in]  count     读取行数；0 表示不读
     /// @param[out] lines     行列表（调用前清空）
-    /// @return     成功 Success；参数为空 InvalidParam；文件不存在 NotFound；其余按 ReturnCode 细分
+    /// @return     成功 Success；参数为空 InvalidParam；文件不存在 NotFound；
+    ///             起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
     ReturnCode readLines(const std::string& path, std::size_t startLine, std::size_t count, FileString& lines)
     {
-        lines.clear();
-
-        std::ifstream in;
-        const ReturnCode openResult = Detail::OpenRead(path, in);
-        if (openResult != ReturnCode::Success)
-        {
-            return openResult;
-        }
-
-        if (count == 0)
-        {
-            return ReturnCode::Success;
-        }
-
-        std::string current;
-        std::size_t index = 0;
-        while (std::getline(in, current))
-        {
-            Detail::StripCr(current);
-            if (index >= startLine)
-            {
-                lines.push_back(current);
-                if (lines.size() == count)
-                {
-                    return ReturnCode::Success;
-                }
-            }
-            ++index;
-        }
-
-        if (in.bad())
-        {
-            return Detail::MapLastError();
-        }
-        if (lines.empty() && startLine >= index)
-        {
-            return ReturnCode::EndOfFile; // 起始行已经超过文件末尾
-        }
-        return ReturnCode::Success;
+        return Detail::ReadRange(path, startLine, count, lines);
     }
 
     /// @brief      从当前游标自动继续读取若干行（0 基）
@@ -96,6 +59,17 @@ namespace Utils::File::Input
             g_cursorPositions[path] = start + lines.size(); // 自动推进游标
         }
         return result;
+    }
+
+    /// @brief      从当前游标自动继续读取若干行，直接返回行列表
+    /// @param[in]  path  文件路径
+    /// @param[in]  count 读取行数；0 表示不读
+    /// @return     行列表；失败或已到末尾返回空列表
+    FileString readLines(const std::string& path, std::size_t count)
+    {
+        FileString lines;
+        (void)readLines(path, count, lines); // 便捷版本忽略具体错误原因
+        return lines;
     }
 
     /// @brief      获取当前游标位置（0 基）

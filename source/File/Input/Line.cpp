@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <fstream>
 #include <string>
+#include <utility>
 
 #include "File/Input/Line.h"
 #include "Internal.h"
@@ -61,30 +62,18 @@ namespace Utils::File::Input
     {
         line.clear();
 
-        std::ifstream in;
-        const ReturnCode openResult = Detail::OpenRead(path, in);
-        if (openResult != ReturnCode::Success)
+        FileString lines;
+        const ReturnCode result = Detail::ReadRange(path, lineIndex, 1, lines);
+        if (result != ReturnCode::Success)
         {
-            return openResult;
+            return result;
+        }
+        if (lines.empty())
+        {
+            return ReturnCode::EndOfFile;
         }
 
-        std::string current;
-        std::size_t index = 0;
-        while (std::getline(in, current))
-        {
-            Detail::StripCr(current);
-            if (index == lineIndex)
-            {
-                line = current;
-                return ReturnCode::Success;
-            }
-            ++index;
-        }
-
-        if (in.bad())
-        {
-            return Detail::MapLastError();
-        }
-        return ReturnCode::EndOfFile; // 行号超过文件末尾
+        line = std::move(lines.front());
+        return ReturnCode::Success;
     }
 } // namespace Utils::File::Input
