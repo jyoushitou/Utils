@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <string>
 
-#include "File/Input/FileString.h"
+#include "File.h"
 #include "ReturnCode.h"
 #include "UtilsExport.h"
 

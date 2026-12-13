@@ -9,7 +9,6 @@
 #include <string>
 
 #include "File/Input/Cursor.h"
-#include "File/Input/FileString.h"
 #include "File/Input/Line.h"
 #include "ReturnCode.h"
 #include "UtilsExport.h"

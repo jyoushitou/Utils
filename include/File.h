@@ -6,6 +6,16 @@
 
 #pragma once
 
+#include <string>
+#include <vector>
+
+namespace Utils::File
+{
+    /// @brief 文件行集合：一行一个元素
+    /// @details 文件模块各子组共用，避免每组各自定义
+    using FileString = std::vector<std::string>;
+} // namespace Utils::File
+
 // 文件模块按职责拆成三组：
 //   Conn  —— 文件连接/日志文件状态与缓冲区
 //   Out   —— 文件与日志输出

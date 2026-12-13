@@ -86,7 +86,6 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Out.h # 文件与日志输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取总入口（readFile + Line/Cursor）
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/FileString.h # 文件行集合 FileString
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Line.h # 按行读取：readAllLines / readLine
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Cursor.h # 游标读取：readLines
     ${CMAKE_CURRENT_SOURCE_DIR}/include/LogLevel.h # 日志级别枚举
