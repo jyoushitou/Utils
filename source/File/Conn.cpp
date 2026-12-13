@@ -14,48 +14,6 @@
 
 namespace Utils::File::Conn
 {
-    namespace
-    {
-        /// @brief 目录创建错误 → ReturnCode
-        /// @param[in] ec 文件系统错误码
-        Utils::ReturnCode MapDirError(const std::error_code& ec)
-        {
-            if (ec == std::errc::permission_denied)
-            {
-                return Utils::ReturnCode::PermissionDenied;
-            }
-            if (ec == std::errc::file_exists || ec == std::errc::is_a_directory)
-            {
-                return Utils::ReturnCode::AlreadyExists; // 同名文件/目录冲突
-            }
-            if (ec == std::errc::filename_too_long)
-            {
-                return Utils::ReturnCode::PathTooLong;
-            }
-            if (ec == std::errc::invalid_argument)
-            {
-                return Utils::ReturnCode::InvalidParam;
-            }
-            if (ec == std::errc::not_a_directory)
-            {
-                return Utils::ReturnCode::NotDirectory;
-            }
-            if (ec == std::errc::read_only_file_system)
-            {
-                return Utils::ReturnCode::ReadOnlyFileSystem;
-            }
-            if (ec == std::errc::no_space_on_device)
-            {
-                return Utils::ReturnCode::NoSpaceLeft;
-            }
-            if (ec == std::errc::too_many_files_open)
-            {
-                return Utils::ReturnCode::TooManyOpenFiles;
-            }
-            return Utils::ReturnCode::IoError;
-        }
-    } // namespace
-
     // =========================================================================
     // 目录工具：检查 / 确保存在 / 严格创建
     // =========================================================================
@@ -75,7 +33,7 @@ namespace Utils::File::Conn
         const bool dirExists = std::filesystem::exists(dir, ec);
         if (ec)
         {
-            return MapDirError(ec);
+            return Utils::File::Detail::MapFsError(ec);
         }
         if (!dirExists)
         {
@@ -85,7 +43,7 @@ namespace Utils::File::Conn
         const bool isDir = std::filesystem::is_directory(dir, ec);
         if (ec)
         {
-            return MapDirError(ec);
+            return Utils::File::Detail::MapFsError(ec);
         }
         if (!isDir)
         {
@@ -113,7 +71,7 @@ namespace Utils::File::Conn
         {
             return Utils::ReturnCode::Success;
         }
-        return MapDirError(ec);
+        return Utils::File::Detail::MapFsError(ec);
     }
 
     /// @brief      严格创建目录
@@ -134,7 +92,7 @@ namespace Utils::File::Conn
         const bool created = std::filesystem::create_directories(dir, ec);
         if (ec)
         {
-            return MapDirError(ec);
+            return Utils::File::Detail::MapFsError(ec);
         }
         return created ? Utils::ReturnCode::Success : Utils::ReturnCode::AlreadyExists;
     }

@@ -4,12 +4,15 @@
 /// @date        2026-12-12
 /// @copyright   Copyright (c) 2026
 
+#include <cerrno>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <system_error>
 #include <vector>
 
+#include "Detail.h"
 #include "File/Input.h"
 
 namespace Utils::File::Input
@@ -17,7 +20,7 @@ namespace Utils::File::Input
     /// @brief      读取整个文件
     /// @param[in]  path    文件路径
     /// @param[out] content 文件内容
-    /// @return     成功返回 Success；参数为空 InvalidParam；文件不存在 NotFound；其余 IoError
+    /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
     ReturnCode readFile(const std::string& path, std::string& content)
     {
         if (path.empty())
@@ -25,12 +28,12 @@ namespace Utils::File::Input
             return ReturnCode::InvalidParam;
         }
 
-        // 先判断路径是否存在，再打开：不存在返回 NotFound，存在但打不开才是 IoError
+        // 先判断路径是否存在，再打开：不存在返回 NotFound，存在但打不开才是 IO 错误
         std::error_code ec;
         const bool fileExists = std::filesystem::exists(path, ec);
         if (ec)
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(ec);
         }
         if (!fileExists)
         {
@@ -40,13 +43,13 @@ namespace Utils::File::Input
         std::ifstream in(path.c_str(), std::ios::binary);
         if (!in)
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
 
         content.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
         if (in.bad())
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
         return ReturnCode::Success;
     }
@@ -78,7 +81,7 @@ namespace Utils::File::Input
 
     /// @brief      判断文件/目录是否存在
     /// @param[in]  path 路径
-    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；文件系统错误 IoError
+    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
     ReturnCode exists(const std::string& path)
     {
         if (path.empty())
@@ -90,7 +93,7 @@ namespace Utils::File::Input
         const bool fileExists = std::filesystem::exists(path, ec);
         if (ec)
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(ec);
         }
         return fileExists ? ReturnCode::Success : ReturnCode::NotFound;
     }

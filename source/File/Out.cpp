@@ -4,9 +4,11 @@
 /// @date        2026-12-12
 /// @copyright   Copyright (c) 2026
 
+#include <cerrno>
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <system_error>
 
 #include "Detail.h"
 #include "File/Out.h"
@@ -16,7 +18,7 @@ namespace Utils::File::Out
     /// @brief      追加写入文件
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     成功返回 Success；参数为空 InvalidParam；打开/写入失败 IoError
+    /// @return     成功返回 Success；参数为空 InvalidParam；权限/空间/路径等失败按 ReturnCode 细分
     ReturnCode outFileAdd(const std::string addr, const std::string msg)
     {
         if (addr.empty())
@@ -28,14 +30,14 @@ namespace Utils::File::Out
         if (!out)
         {
             std::cerr << "打开文件失败: " << addr << std::endl;
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
 
         out << msg << std::endl;
         out.flush();
         if (!out)
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
         return ReturnCode::Success;
     }
@@ -43,7 +45,7 @@ namespace Utils::File::Out
     /// @brief      覆写文件
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容
-    /// @return     成功返回 Success；参数为空 InvalidParam；打开/写入失败 IoError
+    /// @return     成功返回 Success；参数为空 InvalidParam；权限/空间/路径等失败按 ReturnCode 细分
     ReturnCode outFileWirte(const std::string addr, const std::string msg)
     {
         if (addr.empty())
@@ -55,14 +57,14 @@ namespace Utils::File::Out
         if (!out)
         {
             std::cerr << "打开文件失败: " << addr << std::endl;
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
 
         out << msg << std::endl;
         out.flush();
         if (!out)
         {
-            return ReturnCode::IoError;
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::system_category()));
         }
         return ReturnCode::Success;
     }

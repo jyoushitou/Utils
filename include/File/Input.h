@@ -18,7 +18,7 @@ namespace Utils::File::Input
     /// @param[in]  path    文件路径
     /// @param[out] content 文件内容（二进制原样，不翻译换行）
     /// @return     成功返回 ReturnCode::Success；参数为空返回 InvalidParam；
-    ///             文件不存在返回 NotFound；打开/读取失败返回 IoError
+    ///             文件不存在返回 NotFound；其余文件系统错误按 ReturnCode 细分
     Utils_API ReturnCode readFile(const std::string& path, std::string& content);
 
     /// @brief      按行读取文件
@@ -28,6 +28,6 @@ namespace Utils::File::Input
 
     /// @brief      判断文件/目录是否存在
     /// @param[in]  path 路径
-    /// @return     存在返回 Success；不存在返回 NotFound；参数/文件系统错误返回 InvalidParam / IoError
+    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
     Utils_API ReturnCode exists(const std::string& path);
 } // namespace Utils::File::Input

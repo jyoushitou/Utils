@@ -2,9 +2,20 @@
 
 #include <cstddef>
 #include <string>
+#include <system_error>
+
+#include "ReturnCode.h"
 
 // 文件模块内部接口：只允许 source/File/ 下的实现包含，不安装、不对外导出。
-// 这里放日志状态、缓冲区、日志文件切换等 Conn 的内部实现。
+namespace Utils::File::Detail
+{
+    /// @brief 文件系统错误码 → ReturnCode
+    /// @details Conn / Out / Input 共用：权限、路径过长、只读、空间不足等统一映射
+    /// @param[in] ec 文件系统错误码
+    Utils::ReturnCode MapFsError(const std::error_code& ec);
+} // namespace Utils::File::Detail
+
+// Conn 的日志状态/缓冲/文件切换内部接口
 namespace Utils::File::Conn::Detail
 {
     /// @brief 追加一行日志（加锁、缓冲、按阈值落盘）
