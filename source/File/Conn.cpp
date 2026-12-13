@@ -75,7 +75,7 @@ namespace Utils::File::Conn
         const bool dirExists = std::filesystem::exists(dir, ec);
         if (ec)
         {
-            return Utils::ReturnCode::IoError;
+            return MapDirError(ec);
         }
         if (!dirExists)
         {
@@ -85,7 +85,7 @@ namespace Utils::File::Conn
         const bool isDir = std::filesystem::is_directory(dir, ec);
         if (ec)
         {
-            return Utils::ReturnCode::IoError;
+            return MapDirError(ec);
         }
         if (!isDir)
         {

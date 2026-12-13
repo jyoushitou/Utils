@@ -48,7 +48,7 @@ namespace Utils::File::Conn
     /// @details    只检查不创建：目录存在且确实是目录才算成功
     /// @param[in]  dir 目录路径
     /// @return     存在且是目录 Success；不存在 NotFound；路径存在但不是目录 NotDirectory；
-    ///             路径为空 InvalidParam；文件系统错误 IoError
+    ///             路径为空 InvalidParam；其他文件系统错误按 ReturnCode 细分（IoError/PathTooLong 等）
     Utils_API Utils::ReturnCode checkDir(const std::string& dir);
 
     /// @brief      确保目录存在
