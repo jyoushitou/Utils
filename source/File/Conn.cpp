@@ -15,38 +15,47 @@
 namespace Utils::File::Conn
 {
     // =========================================================================
-    // 目录工具：检查 / 确保存在 / 严格创建
+    // 路径与目录工具：存在性 / 检查 / 确保存在 / 严格创建
     // =========================================================================
-    /// @brief      检查目录
-    /// @details    只检查不创建：目录存在且确实是目录才算成功
-    /// @param[in]  dir 目录路径
-    /// @return     存在且是目录 Success；不存在 NotFound；路径存在但不是目录 NotDirectory；
-    ///             路径为空 InvalidParam；文件系统错误 IoError
-    Utils::ReturnCode checkDir(const std::string& dir)
+    /// @brief      判断文件/目录是否存在
+    /// @param[in]  path 路径
+    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
+    Utils::ReturnCode exists(const std::string& path)
     {
-        if (dir.empty())
+        if (path.empty())
         {
             return Utils::ReturnCode::InvalidParam;
         }
 
         std::error_code ec;
-        const bool dirExists = std::filesystem::exists(dir, ec);
+        const bool fileExists = std::filesystem::exists(path, ec);
         if (ec)
         {
             return Utils::File::Detail::MapFsError(ec);
         }
-        if (!dirExists)
+        return fileExists ? Utils::ReturnCode::Success : Utils::ReturnCode::NotFound;
+    }
+
+    /// @brief      检查目录
+    /// @details    只检查不创建：目录存在且确实是目录才算成功
+    /// @param[in]  dir 目录路径
+    /// @return     存在且是目录 Success；不存在 NotFound；路径存在但不是目录 NotDirectory；
+    ///             路径为空 InvalidParam；其他文件系统错误按 ReturnCode 细分
+    Utils::ReturnCode checkDir(const std::string& dir)
+    {
+        const Utils::ReturnCode existResult = exists(dir);
+        if (existResult != Utils::ReturnCode::Success)
         {
-            return Utils::ReturnCode::NotFound;
+            return existResult;
         }
 
-        const bool isDir = std::filesystem::is_directory(dir, ec);
-        if (ec)
+        std::error_code ec;
+        if (!std::filesystem::is_directory(dir, ec))
         {
-            return Utils::File::Detail::MapFsError(ec);
-        }
-        if (!isDir)
-        {
+            if (ec)
+            {
+                return Utils::File::Detail::MapFsError(ec);
+            }
             return Utils::ReturnCode::NotDirectory; // 路径存在，但不是目录
         }
         return Utils::ReturnCode::Success;

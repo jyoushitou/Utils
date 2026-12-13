@@ -40,9 +40,9 @@ Utils/
 │  ├─ Exit.h                   # 优雅退出：停止回调注册、控制台事件/信号、等待退出
 │  ├─ File.h                   # 文件模块总入口（包含下面三组）
 │  ├─ File/                    # 文件子模块
-│  │  ├─ Conn.h                # 文件连接/日志文件状态/缓冲区
+│  │  ├─ Conn.h                # 文件连接/日志状态/缓冲区/存在性检查
 │  │  ├─ Out.h                 # 文件与日志输出：outFileAdd / outFileWirte / outLog / flushLog
-│  │  └─ Input.h               # 文件读取：readFile / readLines / exists
+│  │  └─ Input.h               # 文件读取：readFile / readLines
 │  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
 │  ├─ Out.h                    # 输出模块总入口（包含下面三组）
 │  ├─ Out/                     # 输出子模块

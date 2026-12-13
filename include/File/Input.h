@@ -25,9 +25,4 @@ namespace Utils::File::Input
     /// @param[in]  path 文件路径
     /// @return     行列表（去掉行尾 \r，兼容 CRLF）；文件打不开返回空列表
     Utils_API std::vector<std::string> readLines(const std::string& path);
-
-    /// @brief      判断文件/目录是否存在
-    /// @param[in]  path 路径
-    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
-    Utils_API ReturnCode exists(const std::string& path);
 } // namespace Utils::File::Input

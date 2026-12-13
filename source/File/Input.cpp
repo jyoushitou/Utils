@@ -5,7 +5,6 @@
 /// @copyright   Copyright (c) 2026
 
 #include <cerrno>
-#include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -13,6 +12,7 @@
 #include <vector>
 
 #include "Detail.h"
+#include "File/Conn.h"
 #include "File/Input.h"
 
 namespace Utils::File::Input
@@ -29,15 +29,10 @@ namespace Utils::File::Input
         }
 
         // 先判断路径是否存在，再打开：不存在返回 NotFound，存在但打不开才是 IO 错误
-        std::error_code ec;
-        const bool fileExists = std::filesystem::exists(path, ec);
-        if (ec)
+        const ReturnCode existResult = Conn::exists(path);
+        if (existResult != ReturnCode::Success)
         {
-            return Utils::File::Detail::MapFsError(ec);
-        }
-        if (!fileExists)
-        {
-            return ReturnCode::NotFound;
+            return existResult;
         }
 
         std::ifstream in(path.c_str(), std::ios::binary);
@@ -77,24 +72,5 @@ namespace Utils::File::Input
             lines.push_back(line);
         }
         return lines;
-    }
-
-    /// @brief      判断文件/目录是否存在
-    /// @param[in]  path 路径
-    /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
-    ReturnCode exists(const std::string& path)
-    {
-        if (path.empty())
-        {
-            return ReturnCode::InvalidParam;
-        }
-
-        std::error_code ec;
-        const bool fileExists = std::filesystem::exists(path, ec);
-        if (ec)
-        {
-            return Utils::File::Detail::MapFsError(ec);
-        }
-        return fileExists ? ReturnCode::Success : ReturnCode::NotFound;
     }
 } // namespace Utils::File::Input
