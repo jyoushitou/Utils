@@ -17,7 +17,7 @@
 
 ## 版本号规则
 
-格式 `v主版本.功能版本.修复版本`，当前 **v3.0.0**：
+格式 `v主版本.功能版本.修复版本`，当前 **v3.0.1**：
 
 | 改动类型 | 版本变化 | 例子 |
 | --- | --- | --- |
@@ -215,8 +215,8 @@ Debug / Release 也不会再出现 ABI 混用。
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
     --triplet x64-windows
 
-# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v3.0.0 标签构建
-# （需先打好 v3.0.0 标签，并把下载到的 SHA512 填进 portfile.cmake）
+# 正式方式：端口被单独发布成注册表后，从 GitHub 的 v3.0.1 标签构建
+# （需先打好 v3.0.1 标签，并把下载到的 SHA512 填进 portfile.cmake）
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils --triplet x64-windows
 ```
 
@@ -460,7 +460,7 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 | 日志落盘 | 每行直写 + flush（不走缓冲区，崩溃也不丢） | 每 64KB / 128 行一批 + ERROR 立即 |
 | `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
 | `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 3.0.0 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 启动自述 | `Utils version 3.0.1 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
