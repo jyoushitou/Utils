@@ -21,7 +21,7 @@ namespace Utils::File::Input
     /// @param[in]  count     读取行数；0 表示不读
     /// @param[out] lines     行列表（调用前会清空）
     /// @return     成功 Success；参数为空 InvalidParam；文件不存在 NotFound；
-    ///             起始行超过文件末尾时返回 Success 且 lines 为空；其余按 ReturnCode 细分
+    ///             起始行超过文件末尾时返回 EndOfFile 且 lines 为空；其余按 ReturnCode 细分
     Utils_API ReturnCode readLines(const std::string& path, std::size_t startLine, std::size_t count, FileString& lines);
 
     /// @brief      从当前游标自动继续读取若干行（0 基）

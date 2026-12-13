@@ -18,6 +18,7 @@ namespace Utils
         AlreadyExists = 22,    ///< 资源已存在
         NotMatched = 23,       ///< 比较/匹配不成立（如忽略大小写比较不相等）
         Inactive = 24,         ///< 功能/状态未启用（如非调试构建、控制台关闭）
+        EndOfFile = 25,        ///< 已到文件末尾（如起始行超过末尾、没有可读行）
         PermissionDenied = 31, ///< 权限不足
         Unauthorized = 32,     ///< 未登录 / 身份校验失败
         InternalError = 51,    ///< 服务内部未知异常

@@ -85,6 +85,6 @@ namespace Utils::File::Input
         {
             return Detail::MapLastError();
         }
-        return ReturnCode::NotFound; // 行号超过文件末尾
+        return ReturnCode::EndOfFile; // 行号超过文件末尾
     }
 } // namespace Utils::File::Input

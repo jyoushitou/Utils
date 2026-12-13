@@ -65,7 +65,11 @@ namespace Utils::File::Input
         {
             return Detail::MapLastError();
         }
-        return ReturnCode::Success; // 起始行超过末尾：成功但结果为空
+        if (lines.empty() && startLine >= index)
+        {
+            return ReturnCode::EndOfFile; // 起始行已经超过文件末尾
+        }
+        return ReturnCode::Success;
     }
 
     /// @brief      从当前游标自动继续读取若干行（0 基）

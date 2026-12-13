@@ -31,6 +31,7 @@ namespace Utils::File::Input
     /// @param[in]  path      文件路径
     /// @param[in]  lineIndex 行号，0 表示第一行
     /// @param[out] line      行内容（去掉行尾 \r）
-    /// @return     成功 Success；参数为空 InvalidParam；文件/行不存在 NotFound；其余按 ReturnCode 细分
+    /// @return     成功 Success；参数为空 InvalidParam；文件不存在 NotFound；
+    ///             行号超过文件末尾 EndOfFile；其余按 ReturnCode 细分
     Utils_API ReturnCode readLine(const std::string& path, std::size_t lineIndex, std::string& line);
 } // namespace Utils::File::Input
