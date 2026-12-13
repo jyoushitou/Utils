@@ -154,4 +154,48 @@ namespace Utils::File::Input
         return ReturnCode::NotFound; // 行号超过文件末尾
     }
 
+    /// @brief      从游标位置读取若干行（0 基）
+    /// @param[in]  path      文件路径
+    /// @param[in]  startLine 起始行号，0 表示第一行
+    /// @param[in]  count     读取行数；0 表示不读
+    /// @param[out] lines     行列表（调用前清空）
+    /// @return     成功 Success；参数为空 InvalidParam；文件不存在 NotFound；其余按 ReturnCode 细分
+    ReturnCode readLines(const std::string& path, std::size_t startLine, std::size_t count, FileString& lines)
+    {
+        lines.clear();
+
+        std::ifstream in;
+        const ReturnCode openResult = OpenRead(path, in);
+        if (openResult != ReturnCode::Success)
+        {
+            return openResult;
+        }
+
+        if (count == 0)
+        {
+            return ReturnCode::Success;
+        }
+
+        std::string current;
+        std::size_t index = 0;
+        while (std::getline(in, current))
+        {
+            StripCr(current);
+            if (index >= startLine)
+            {
+                lines.push_back(current);
+                if (lines.size() == count)
+                {
+                    return ReturnCode::Success;
+                }
+            }
+            ++index;
+        }
+
+        if (in.bad())
+        {
+            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
+        }
+        return ReturnCode::Success; // 起始行超过末尾：成功但结果为空
+    }
 } // namespace Utils::File::Input
