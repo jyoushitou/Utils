@@ -16,10 +16,12 @@ namespace Utils::File
     using FileString = std::vector<std::string>;
 } // namespace Utils::File
 
-// 文件模块按职责拆成三组：
-//   Conn  —— 文件连接/日志文件状态与缓冲区
-//   Out   —— 文件与日志输出
+// 文件模块按职责拆成四组：
+//   Conn  —— 文件连接/状态/路径与可执行目录工具
+//   Out   —— 文件输出
+//   Find  —— 文件查找
 //   Input —— 文件读取
 #include "File/Conn.h"
 #include "File/Out.h"
+#include "File/Find.h"
 #include "File/Input.h"

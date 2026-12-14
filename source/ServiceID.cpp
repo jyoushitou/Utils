@@ -8,9 +8,9 @@
 #include <mutex>
 #include <string>
 #include <string_view>
-#include <vector>
 
 #include "File/Conn.h"
+#include "File/Find.h"
 #include "File/Input.h"
 #include "ServiceID.h"
 
@@ -39,31 +39,6 @@ namespace Utils::ServiceID
         {
             static ServiceState state;
             return state;
-        }
-
-        /// @brief 按默认顺序查找配置文件
-        /// @return 找到的文件路径；都没找到返回空串
-        /// @note 顺序：当前工作目录 → 可执行文件目录 → 可执行文件目录/config
-        std::string FindDefaultServiceFile()
-        {
-            std::vector<std::string> candidates;
-            candidates.emplace_back(kServiceConfigFile);
-
-            const std::string exeDir = Utils::File::Conn::executableDir();
-            if (!exeDir.empty())
-            {
-                candidates.push_back(exeDir + "/" + kServiceConfigFile);
-                candidates.push_back(exeDir + "/config/" + kServiceConfigFile);
-            }
-
-            for (const std::string& candidate : candidates)
-            {
-                if (Utils::File::Conn::isRegularFile(candidate) == ReturnCode::Success)
-                {
-                    return candidate;
-                }
-            }
-            return {};
         }
 
         /// @brief 读取并解析配置文件
@@ -336,7 +311,7 @@ namespace Utils::ServiceID
         std::string filePath = path;
         if (filePath.empty())
         {
-            filePath = FindDefaultServiceFile();
+            filePath = Utils::File::Find::findFile(kServiceConfigFile);
         }
 
         if (filePath.empty())
