@@ -49,6 +49,12 @@ namespace Utils::File::Conn
     /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
     Utils_API Utils::ReturnCode exists(const std::string& path);
 
+    /// @brief      判断路径是否为普通文件
+    /// @param[in]  path 路径
+    /// @return     是普通文件 Success；不存在 NotFound；存在但不是普通文件 NotMatched；
+    ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分
+    Utils_API Utils::ReturnCode isRegularFile(const std::string& path);
+
     /// @brief      检查目录
     /// @details    只检查不创建：目录存在且确实是目录才算成功
     /// @param[in]  dir 目录路径

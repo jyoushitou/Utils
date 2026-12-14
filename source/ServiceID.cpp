@@ -14,6 +14,7 @@
 #include <string_view>
 #include <vector>
 
+#include "File/Conn.h"
 #include "File/Input.h"
 #include "ServiceID.h"
 
@@ -52,16 +53,6 @@ namespace Utils::ServiceID
         {
             static ServiceState state;
             return state;
-        }
-
-        /// @brief 判断是否普通文件
-        /// @param[in] path 待检查路径
-        /// @return 存在且是普通文件返回 true；目录或不存在返回 false
-        /// @note 用 error_code 版本，避免权限等问题抛异常
-        bool IsRegularFile(const std::string& path)
-        {
-            std::error_code ec;
-            return std::filesystem::is_regular_file(std::filesystem::path(path), ec);
         }
 
         /// @brief 取可执行文件所在目录
@@ -159,7 +150,7 @@ namespace Utils::ServiceID
 
             for (const std::string& candidate : candidates)
             {
-                if (IsRegularFile(candidate))
+                if (Utils::File::Conn::isRegularFile(candidate) == ReturnCode::Success)
                 {
                     return candidate;
                 }
@@ -440,11 +431,21 @@ namespace Utils::ServiceID
             filePath = FindDefaultServiceFile();
         }
 
-        if (filePath.empty() || !IsRegularFile(filePath))
+        if (filePath.empty())
         {
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
-            state.error = filePath.empty() ? (std::string("未找到 ") + kServiceConfigFile) : ("文件不存在: " + filePath);
+            state.error = std::string("未找到 ") + kServiceConfigFile;
+            return ReturnCode::NotFound;
+        }
+
+        const ReturnCode fileCheck = Utils::File::Conn::isRegularFile(filePath);
+        if (fileCheck != ReturnCode::Success)
+        {
+            ServiceState& state = GetServiceState();
+            std::lock_guard<std::mutex> lock(state.mtx);
+            state.error = "配置文件不可用: " + filePath + "（ReturnCode=" +
+                          std::to_string(static_cast<int>(fileCheck)) + "）";
             return ReturnCode::NotFound;
         }
 

@@ -36,6 +36,34 @@ namespace Utils::File::Conn
         return fileExists ? Utils::ReturnCode::Success : Utils::ReturnCode::NotFound;
     }
 
+    /// @brief      判断路径是否为普通文件
+    /// @param[in]  path 路径
+    /// @return     是普通文件 Success；不存在 NotFound；存在但不是普通文件 NotMatched；
+    ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分
+    Utils::ReturnCode isRegularFile(const std::string& path)
+    {
+        if (path.empty())
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+
+        std::error_code ec;
+        const std::filesystem::file_status status = std::filesystem::status(path, ec);
+        if (ec)
+        {
+            return Utils::File::Detail::MapFsError(ec);
+        }
+        if (!std::filesystem::exists(status))
+        {
+            return Utils::ReturnCode::NotFound;
+        }
+        if (!std::filesystem::is_regular_file(status))
+        {
+            return Utils::ReturnCode::NotMatched;
+        }
+        return Utils::ReturnCode::Success;
+    }
+
     /// @brief      检查目录
     /// @details    只检查不创建：目录存在且确实是目录才算成功
     /// @param[in]  dir 目录路径
