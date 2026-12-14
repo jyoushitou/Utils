@@ -8,7 +8,6 @@
 #include <cerrno>
 #include <cstddef>
 #include <cstdlib>
-#include <filesystem>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -17,16 +16,6 @@
 #include "File/Conn.h"
 #include "File/Input.h"
 #include "ServiceID.h"
-
-#ifdef _WIN32
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>
-#else
-#include <sys/types.h>
-#include <unistd.h>
-#endif
 
 #include "StringUtils.h"
 
@@ -53,31 +42,6 @@ namespace Utils::ServiceID
         {
             static ServiceState state;
             return state;
-        }
-
-        /// @brief 取可执行文件所在目录
-        /// @return 目录路径；取不到时返回空串
-        /// @note Windows 用 GetModuleFileNameA，Linux 用 /proc/self/exe
-        std::string ExecutableDir()
-        {
-#ifdef _WIN32
-            char buffer[MAX_PATH] = {0};
-            const DWORD length = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
-            if (length == 0 || length >= MAX_PATH)
-            {
-                return {};
-            }
-            return std::filesystem::path(buffer).parent_path().string();
-#else
-            char buffer[4096] = {0};
-            const ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
-            if (length <= 0)
-            {
-                return {};
-            }
-            buffer[length] = '\0';
-            return std::filesystem::path(buffer).parent_path().string();
-#endif
         }
 
         /// @brief 严格解析整数
@@ -141,7 +105,7 @@ namespace Utils::ServiceID
             std::vector<std::string> candidates;
             candidates.emplace_back(kServiceConfigFile);
 
-            const std::string exeDir = ExecutableDir();
+            const std::string exeDir = Utils::File::Conn::executableDir();
             if (!exeDir.empty())
             {
                 candidates.push_back(exeDir + "/" + kServiceConfigFile);

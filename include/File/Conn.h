@@ -55,6 +55,10 @@ namespace Utils::File::Conn
     ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分
     Utils_API Utils::ReturnCode isRegularFile(const std::string& path);
 
+    /// @brief      获取当前可执行文件所在目录
+    /// @return     目录路径；获取失败返回空串
+    Utils_API std::string executableDir();
+
     /// @brief      检查目录
     /// @details    只检查不创建：目录存在且确实是目录才算成功
     /// @param[in]  dir 目录路径

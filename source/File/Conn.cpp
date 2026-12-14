@@ -8,6 +8,16 @@
 #include <limits>
 #include <string>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#else
+#include <sys/types.h>
+#include <unistd.h>
+#endif
+
 #include "Detail.h"
 #include "File/Conn.h"
 #include "ReturnCode.h"
@@ -62,6 +72,31 @@ namespace Utils::File::Conn
             return Utils::ReturnCode::NotMatched;
         }
         return Utils::ReturnCode::Success;
+    }
+
+    /// @brief      获取当前可执行文件所在目录
+    /// @return     目录路径；获取失败返回空串
+    /// @note       Windows 用 GetModuleFileNameA，Linux 用 /proc/self/exe
+    std::string executableDir()
+    {
+#ifdef _WIN32
+        char buffer[MAX_PATH] = {0};
+        const DWORD length = GetModuleFileNameA(nullptr, buffer, MAX_PATH);
+        if (length == 0 || length >= MAX_PATH)
+        {
+            return {};
+        }
+        return std::filesystem::path(buffer).parent_path().string();
+#else
+        char buffer[4096] = {0};
+        const ssize_t length = readlink("/proc/self/exe", buffer, sizeof(buffer) - 1);
+        if (length <= 0)
+        {
+            return {};
+        }
+        buffer[length] = '\0';
+        return std::filesystem::path(buffer).parent_path().string();
+#endif
     }
 
     /// @brief      检查目录
