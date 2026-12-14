@@ -51,40 +51,7 @@ namespace Utils::File::Json
                   std::enable_if_t<!std::is_same_v<std::decay_t<T>, JsonValue>, int> = 0>
         JsonValue(T&& value) : JsonValue()
         {
-            using U = std::decay_t<T>;
-            if constexpr (std::is_same_v<U, std::nullptr_t>)
-            {
-                setNull();
-            }
-            else if constexpr (std::is_same_v<U, bool>)
-            {
-                setBool(value);
-            }
-            else if constexpr (std::is_arithmetic_v<U>)
-            {
-                setNumber(static_cast<double>(value));
-            }
-            else if constexpr (std::is_same_v<U, std::string>)
-            {
-                setString(std::forward<T>(value));
-            }
-            else if constexpr (std::is_same_v<U, const char*> || std::is_same_v<U, char*>)
-            {
-                const char* text = value;
-                setString(text != nullptr ? std::string(text) : std::string());
-            }
-            else if constexpr (std::is_same_v<U, Array>)
-            {
-                setArray(std::forward<T>(value));
-            }
-            else if constexpr (std::is_same_v<U, Object>)
-            {
-                setObject(std::forward<T>(value));
-            }
-            else
-            {
-                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的构造类型");
-            }
+            set(std::forward<T>(value));
         }
         /// @brief 析构
         ~JsonValue();
@@ -155,23 +122,49 @@ namespace Utils::File::Json
         /// @return 字符串引用
         std::string& asString();
 
-        /// @brief 重置为 null
-        void setNull();
-        /// @brief 设置为布尔值
-        /// @param[in] value 布尔值
-        void setBool(bool value);
-        /// @brief 设置为数字
-        /// @param[in] value 数字
-        void setNumber(double value);
-        /// @brief 设置为字符串
-        /// @param[in] value 字符串（移动）
-        void setString(std::string value);
-        /// @brief 设置为数组
-        /// @param[in] value 数组（移动）
-        void setArray(Array value);
-        /// @brief 设置为对象
-        /// @param[in] value 对象（移动）
-        void setObject(Object value);
+        /// @brief 设置任意受支持的 JSON 值
+        /// @details 支持 bool、所有算术类型（统一转为 double）、std::string、C 字符串、
+        ///          Array、Object 与 nullptr；字符串/容器支持移动
+        /// @param[in] value 值
+        template <typename T,
+                  std::enable_if_t<!std::is_same_v<std::decay_t<T>, JsonValue>, int> = 0>
+        void set(T&& value)
+        {
+            using U = std::decay_t<T>;
+            if constexpr (std::is_same_v<U, std::nullptr_t>)
+            {
+                setNullImpl();
+            }
+            else if constexpr (std::is_same_v<U, bool>)
+            {
+                setBoolImpl(value);
+            }
+            else if constexpr (std::is_arithmetic_v<U>)
+            {
+                setNumberImpl(static_cast<double>(value));
+            }
+            else if constexpr (std::is_same_v<U, std::string>)
+            {
+                setStringImpl(std::forward<T>(value));
+            }
+            else if constexpr (std::is_same_v<U, const char*> || std::is_same_v<U, char*>)
+            {
+                const char* text = value;
+                setStringImpl(text != nullptr ? std::string(text) : std::string());
+            }
+            else if constexpr (std::is_same_v<U, Array>)
+            {
+                setArrayImpl(std::forward<T>(value));
+            }
+            else if constexpr (std::is_same_v<U, Object>)
+            {
+                setObjectImpl(std::forward<T>(value));
+            }
+            else
+            {
+                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的设置类型");
+            }
+        }
 
         /// @brief 对象中是否存在指定键
         /// @param[in] key 键名
@@ -188,6 +181,13 @@ namespace Utils::File::Json
         JsonValue* find(const std::string& key);
 
     private:
+        void setNullImpl();
+        void setBoolImpl(bool value);
+        void setNumberImpl(double value);
+        void setStringImpl(std::string value);
+        void setArrayImpl(Array value);
+        void setObjectImpl(Object value);
+
         struct Impl;
         std::unique_ptr<Impl> impl_;
     };

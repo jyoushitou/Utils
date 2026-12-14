@@ -187,14 +187,14 @@ namespace Utils::File::Json
     }
 
     /// @brief 重置为 null
-    void JsonValue::setNull()
+    void JsonValue::setNullImpl()
     {
         impl_ = std::make_unique<Impl>();
     }
 
     /// @brief 设置为布尔值
     /// @param[in] value 布尔值
-    void JsonValue::setBool(bool value)
+    void JsonValue::setBoolImpl(bool value)
     {
         impl_ = std::make_unique<Impl>();
         impl_->type = JsonType::Bool;
@@ -203,7 +203,7 @@ namespace Utils::File::Json
 
     /// @brief 设置为数字
     /// @param[in] value 数字
-    void JsonValue::setNumber(double value)
+    void JsonValue::setNumberImpl(double value)
     {
         impl_ = std::make_unique<Impl>();
         impl_->type = JsonType::Number;
@@ -212,7 +212,7 @@ namespace Utils::File::Json
 
     /// @brief 设置为字符串
     /// @param[in] value 字符串（移动）
-    void JsonValue::setString(std::string value)
+    void JsonValue::setStringImpl(std::string value)
     {
         impl_ = std::make_unique<Impl>();
         impl_->type = JsonType::String;
@@ -221,7 +221,7 @@ namespace Utils::File::Json
 
     /// @brief 设置为数组
     /// @param[in] value 数组（移动）
-    void JsonValue::setArray(Array value)
+    void JsonValue::setArrayImpl(Array value)
     {
         impl_ = std::make_unique<Impl>();
         impl_->type = JsonType::Array;
@@ -230,7 +230,7 @@ namespace Utils::File::Json
 
     /// @brief 设置为对象
     /// @param[in] value 对象（移动）
-    void JsonValue::setObject(Object value)
+    void JsonValue::setObjectImpl(Object value)
     {
         impl_ = std::make_unique<Impl>();
         impl_->type = JsonType::Object;
