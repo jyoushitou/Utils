@@ -5,7 +5,9 @@
 /// @copyright   Copyright (c) 2026
 
 #include <cctype>
+#include <cerrno>
 #include <cstddef>
+#include <cstdlib>
 
 #include "StringUtils.h"
 
@@ -118,5 +120,58 @@ namespace Utils::String
         // 收尾：最后一个分隔符之后的词也要加入
         returnVector.push_back(temp);
         return returnVector;
+    }
+
+    /// @brief      严格解析整数
+    /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制
+    /// @param[out] value 解析结果
+    /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
+    /// @note       与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
+    ReturnCode ParseIntStrict(const std::string& text, long& value)
+    {
+        const std::string trimmed = TrimCopy(text);
+        if (trimmed.empty())
+        {
+            return ReturnCode::InvalidParam;
+        }
+
+        std::size_t offset = 0;
+        if (trimmed[offset] == '+' || trimmed[offset] == '-')
+        {
+            ++offset;
+        }
+
+        int base = 10;
+        if (trimmed.size() >= offset + 2 && trimmed[offset] == '0' &&
+            (trimmed[offset + 1] == 'x' || trimmed[offset + 1] == 'X'))
+        {
+            base = 16;
+            offset += 2;
+        }
+
+        if (offset >= trimmed.size())
+        {
+            return ReturnCode::NotMatched;
+        }
+
+        for (std::size_t i = offset; i < trimmed.size(); ++i)
+        {
+            const unsigned char ch = static_cast<unsigned char>(trimmed[i]);
+            const bool valid = (base == 10) ? (ch >= '0' && ch <= '9') : (std::isxdigit(ch) != 0);
+            if (!valid)
+            {
+                return ReturnCode::NotMatched;
+            }
+        }
+
+        errno = 0;
+        char* end = nullptr;
+        const long parsed = std::strtol(trimmed.c_str(), &end, base);
+        if (errno != 0 || end == nullptr || *end != '\0')
+        {
+            return ReturnCode::NotMatched;
+        }
+        value = parsed;
+        return ReturnCode::Success;
     }
 } // namespace Utils::String

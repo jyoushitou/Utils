@@ -4,10 +4,7 @@
 /// @date        2026-12-11
 /// @copyright   Copyright (c) 2026
 
-#include <cctype>
-#include <cerrno>
 #include <cstddef>
-#include <cstdlib>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -42,59 +39,6 @@ namespace Utils::ServiceID
         {
             static ServiceState state;
             return state;
-        }
-
-        /// @brief 严格解析整数
-        /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制
-        /// @param[out] value 解析结果
-        /// @return 整串都是合法数字时返回 true
-        /// @note 与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
-        bool ParseIntStrict(const std::string& text, long& value)
-        {
-            const std::string trimmed = Utils::String::TrimCopy(text);
-            if (trimmed.empty())
-            {
-                return false;
-            }
-
-            std::size_t offset = 0;
-            if (trimmed[offset] == '+' || trimmed[offset] == '-')
-            {
-                ++offset;
-            }
-
-            int base = 10;
-            if (trimmed.size() >= offset + 2 && trimmed[offset] == '0' &&
-                (trimmed[offset + 1] == 'x' || trimmed[offset + 1] == 'X'))
-            {
-                base = 16;
-                offset += 2;
-            }
-
-            if (offset >= trimmed.size())
-            {
-                return false;
-            }
-
-            for (std::size_t i = offset; i < trimmed.size(); ++i)
-            {
-                const unsigned char ch = static_cast<unsigned char>(trimmed[i]);
-                const bool valid = (base == 10) ? (ch >= '0' && ch <= '9') : (std::isxdigit(ch) != 0);
-                if (!valid)
-                {
-                    return false;
-                }
-            }
-
-            errno = 0;
-            char* end = nullptr;
-            const long parsed = std::strtol(trimmed.c_str(), &end, base);
-            if (errno != 0 || end == nullptr || *end != '\0')
-            {
-                return false;
-            }
-            value = parsed;
-            return true;
         }
 
         /// @brief 按默认顺序查找配置文件
@@ -201,7 +145,7 @@ namespace Utils::ServiceID
                         normalized == "servicecode")
                     {
                         long parsed = 0;
-                        if (!ParseIntStrict(value, parsed))
+                        if (Utils::String::ParseIntStrict(value, parsed) != ReturnCode::Success)
                         {
                             parseError = "服务编号不是合法整数: " + value;
                             break;
@@ -233,7 +177,7 @@ namespace Utils::ServiceID
                 {
                     // 裸值：数字当编号，其余当名字
                     long parsed = 0;
-                    if (ParseIntStrict(value, parsed))
+                    if (Utils::String::ParseIntStrict(value, parsed) == ReturnCode::Success)
                     {
                         id = static_cast<Id>(parsed);
                         hasId = true;

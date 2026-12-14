@@ -39,6 +39,14 @@ namespace Utils::String
     /// @return     长度与内容（忽略大小写）都相同返回 Success，否则返回 NotMatched
     Utils_API ReturnCode EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
 
+    /// @brief      严格解析整数
+    /// @details    允许前后空白、正负号、0x 十六进制；整串必须都是合法数字
+    /// @param[in]  text  待解析文本
+    /// @param[out] value 解析结果
+    /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
+    /// @note       与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
+    Utils_API ReturnCode ParseIntStrict(const std::string& text, long& value);
+
     /// @brief      数据分词
     /// @details    按指定分隔符切分字符串，默认以 | 为区分
     /// @param[in]  str  待切分的字符串
