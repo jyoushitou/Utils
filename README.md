@@ -38,12 +38,13 @@ Utils/
 ├─ CMakeLists.txt              # 构建脚本
 ├─ include/                    # 公开头文件（会被安装）
 │  ├─ Exit.h                   # 优雅退出：停止回调注册、控制台事件/信号、等待退出
-│  ├─ File.h                   # 文件模块总入口（包含下面五组）
+│  ├─ File.h                   # 文件模块总入口（包含下面六组）
 │  ├─ File/                    # 文件子模块
 │  │  ├─ Conn.h                # 文件连接/日志状态/缓冲区/存在性检查
 │  │  ├─ Out.h                 # 文件输出：outFileAdd / outFileWirte
 │  │  ├─ Find.h                # 文件查找：findFile
 │  │  ├─ Stream.h              # 流式游标：LineCursor
+│  │  ├─ Json.h                # JSON 读写：JsonValue / parse / stringify
 │  │  ├─ Input.h               # 文件读取总入口：readFile + Line/Cursor
 │  │  └─ Input/
 │  │     ├─ Line.h             # readAllLines / readLine / isCommentLine
@@ -68,6 +69,7 @@ Utils/
 │  │  ├─ Out.cpp               # 文件输出
 │  │  ├─ Find.cpp              # 文件查找
 │  │  ├─ Stream.cpp            # 流式游标
+│  │  ├─ Json.cpp              # JSON 解析与序列化
 │  │  ├─ Input/                # 文件读取实现
 │  │  │  ├─ Input.cpp          # readFile
 │  │  │  ├─ Line.cpp           # readAllLines / readLine / isCommentLine
@@ -173,7 +175,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -492,7 +494,7 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input）、LogLevel.h、Out.h（含 Conn/Debug/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
+#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input/Json）、LogLevel.h、Out.h（含 Conn/Debug/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
 
 int main()
 {
@@ -568,7 +570,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                  |
 | ---------- | ------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
 
@@ -634,7 +636,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`） |
 | 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
 | 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
-| 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（流式游标）、`File::Input`（读取）；写读接口返回 `Utils::ReturnCode` |
+| 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（流式游标）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode` |
 | 日志文件 | `Utils::Out::Log`    | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘） |
 | 输出 | `Utils::Out` | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush） |
 | 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `split` |

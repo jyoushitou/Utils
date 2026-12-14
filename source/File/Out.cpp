@@ -1,5 +1,5 @@
 ﻿/// @file        File/Out.cpp
-/// @brief       文件与日志输出
+/// @brief       文件输出
 /// @author      jyoushitou
 /// @date        2026-12-12
 /// @copyright   Copyright (c) 2026
@@ -15,9 +15,10 @@
 namespace Utils::File::Out
 {
     /// @brief      追加写入文件
+    /// @details    以追加方式写入；msg 末尾没有换行时自动补一个 '\n'
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容（已带换行时不会重复追加）
-    /// @return     成功返回 Success；参数为空 InvalidParam；权限/空间/路径等失败按 ReturnCode 细分
+    /// @return     成功 Success；参数为空 InvalidParam；其余按 ReturnCode 细分
     ReturnCode outFileAdd(const std::string& addr, const std::string& msg)
     {
         if (addr.empty())
@@ -46,9 +47,10 @@ namespace Utils::File::Out
     }
 
     /// @brief      覆写文件
+    /// @details    以覆盖方式写入；msg 末尾没有换行时自动补一个 '\n'
     /// @param[in]  addr 文件路径
     /// @param[in]  msg  待写入内容（已带换行时不会重复追加）
-    /// @return     成功返回 Success；参数为空 InvalidParam；权限/空间/路径等失败按 ReturnCode 细分
+    /// @return     成功 Success；参数为空 InvalidParam；其余按 ReturnCode 细分
     ReturnCode outFileWirte(const std::string& addr, const std::string& msg)
     {
         if (addr.empty())

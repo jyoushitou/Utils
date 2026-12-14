@@ -14,6 +14,7 @@
 namespace Utils::File::Input
 {
     /// @brief      读取整个文件
+    /// @details    以二进制方式整体读取，不翻译换行；调用前清空 content
     /// @param[in]  path    文件路径
     /// @param[out] content 文件内容
     /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分

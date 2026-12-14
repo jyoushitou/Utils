@@ -30,6 +30,7 @@ namespace Utils::File::Conn
     inline std::size_t logBufferBytes = 64 * 1024;
 
     /// @brief      设置日志写缓冲区大小
+    /// @details    logBufferLen 以 KB 为单位，换算为字节后更新缓冲阈值
     /// @param[in]  logBufferLen 写缓冲区大小，单位 KB，默认 64
     /// @return     成功 Success；传入 0 或换算后溢出返回 InvalidParam
     /// @note       仅 Release 生效；Debug 构建仍逐行直写
@@ -45,11 +46,13 @@ namespace Utils::File::Conn
     Utils_API Utils::ReturnCode setLogsDir(const std::string dir);
 
     /// @brief      判断文件/目录是否存在
+    /// @details    只判断路径是否存在，不区分文件还是目录；文件系统错误映射为 ReturnCode
     /// @param[in]  path 路径
     /// @return     存在 Success；不存在 NotFound；参数为空 InvalidParam；其余按 ReturnCode 细分
     Utils_API Utils::ReturnCode exists(const std::string& path);
 
     /// @brief      判断路径是否为普通文件
+    /// @details    跟随符号链接判断；目录等非普通文件返回 NotFile
     /// @param[in]  path 路径
     /// @return     是普通文件 Success；不存在 NotFound；存在但不是普通文件 NotFile；
     ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分

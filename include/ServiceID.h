@@ -111,7 +111,7 @@ namespace Utils::ServiceID
     /// @brief      从配置文件读取服务编号
     /// @details    读取 id / name 两项并写入全局 serviceID，实现「编号不写死」
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
-    /// @return     成功返回 Success；找不到文件返回 NotFound；解析失败返回 ConfigLoadFail；
+    /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail；
     ///             失败时保持原有编号不变
     /// @note       默认查找顺序：当前工作目录 → 可执行文件目录 → 可执行文件目录/config
     Utils_API ReturnCode loadServiceConfig(const std::string& path = "");

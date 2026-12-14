@@ -16,9 +16,9 @@
 namespace Utils::File::Input
 {
     /// @brief      读取整个文件
+    /// @details    以二进制方式整体读取，不翻译换行；调用前会清空 content
     /// @param[in]  path    文件路径
-    /// @param[out] content 文件内容（二进制原样，不翻译换行）
-    /// @return     成功返回 ReturnCode::Success；参数为空返回 InvalidParam；
-    ///             文件不存在返回 NotFound；其余文件系统错误按 ReturnCode 细分
+    /// @param[out] content 文件内容；失败时可能为空
+    /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
     Utils_API ReturnCode readFile(const std::string& path, std::string& content);
 } // namespace Utils::File::Input

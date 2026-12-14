@@ -31,6 +31,7 @@ namespace Utils
         NoSpaceLeft = 57,      ///< 磁盘空间不足
         TooManyOpenFiles = 58, ///< 打开文件数超限
         NotFile = 59,          ///< 路径存在但不是普通文件（如目录）
+        ParseFail = 60,        ///< 文本解析失败（如 JSON 语法错误）
         Timeout = 61,          ///< 请求超时
         Busy = 62              ///< 服务繁忙、限流
     };
