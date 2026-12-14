@@ -103,7 +103,7 @@ namespace Utils::ServiceID
     {
         Id id = Id::Test; ///< 当前生效的服务编号
         std::string name;               ///< 配置里的服务名；为空表示未显式配置
-        std::string file;               ///< 实际读取到的配置文件路径；为空表示未读到
+        std::string filePath;           ///< 实际读取到的配置文件路径；为空表示未读到
         bool fromFile = false;          ///< 当前生效的编号是否来自配置文件（成功加载过就为 true）
         std::string error;              ///< 失败原因；成功时为空
     };

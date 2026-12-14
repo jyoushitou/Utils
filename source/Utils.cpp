@@ -62,7 +62,7 @@ namespace Utils
         if (serviceConfig.fromFile)
         {
             Out::Release::outMsg("service: id=" + serviceIdText + " name=" + ServiceID::serviceName() + "（来源 " +
-                                 serviceConfig.file + "）");
+                                 serviceConfig.filePath + "）");
         }
         else
         {

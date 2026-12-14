@@ -9,12 +9,12 @@
 #include <cstddef>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <mutex>
 #include <string>
 #include <string_view>
 #include <vector>
 
+#include "File/Input.h"
 #include "ServiceID.h"
 
 #ifdef _WIN32
@@ -41,7 +41,7 @@ namespace Utils::ServiceID
             std::mutex mtx;      ///< 保护下面各字段
             Id id = Id::Test;    ///< 配置里读到的编号
             std::string name;    ///< 配置里的服务名（空表示未显式配置）
-            std::string file;    ///< 最近一次成功读取的文件
+            std::string filePath;    ///< 最近一次成功读取的文件
             std::string error;   ///< 最近一次失败原因
             bool loaded = false; ///< 是否已有成功加载的配置
         };
@@ -168,32 +168,35 @@ namespace Utils::ServiceID
         }
 
         /// @brief 读取并解析配置文件
-        /// @param[in]  file   配置文件路径
+        /// @param[in]  path   配置文件路径
         /// @param[out] config 解析结果（含失败原因）
         /// @return 解析成功返回 true；此时全局 serviceID 已被更新
         /// @note 支持格式：`id = 11`、`id: 11`、裸数字 `11`、裸名字 `User`、
         ///       `name = User`、UTF-8 BOM、CRLF、`#`/`;`/`//` 注释、行尾 ` # 注释`
-        bool LoadServiceFile(const std::string& file, ServiceConfig& config)
+        bool LoadServiceFile(const std::string& path, ServiceConfig& config)
         {
             config = ServiceConfig{};
-            config.file = file;
+            config.filePath = path;
 
-            std::ifstream input(file.c_str(), std::ios::binary);
-            if (!input)
+            Utils::File::FileString lines;
+            const ReturnCode readResult = Utils::File::Input::readAllLines(path, lines);
+            if (readResult != ReturnCode::Success)
             {
-                config.error = "无法打开文件: " + file;
+                config.error = "无法读取文件: " + path + "（ReturnCode=" +
+                               std::to_string(static_cast<int>(readResult)) + "）";
                 return false;
             }
 
             Id id = Id::Test;
             bool hasId = false;
+
             std::string name;
             bool hasName = false;
+            
             std::string parseError;
-            std::string line;
             bool firstLine = true;
 
-            while (std::getline(input, line))
+            for (std::string line : lines)
             {
                 if (firstLine)
                 {
@@ -340,7 +343,7 @@ namespace Utils::ServiceID
             std::lock_guard<std::mutex> lock(state.mtx);
             state.id = id;
             state.name = name;
-            state.file = file;
+            state.filePath = path;
             state.error.clear();
             state.loaded = true;
             return true;
@@ -431,22 +434,22 @@ namespace Utils::ServiceID
     /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail
     ReturnCode loadServiceConfig(const std::string& path)
     {
-        std::string file = path;
-        if (file.empty())
+        std::string filePath = path;
+        if (filePath.empty())
         {
-            file = FindDefaultServiceFile();
+            filePath = FindDefaultServiceFile();
         }
 
-        if (file.empty() || !IsRegularFile(file))
+        if (filePath.empty() || !IsRegularFile(filePath))
         {
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
-            state.error = file.empty() ? (std::string("未找到 ") + kServiceConfigFile) : ("文件不存在: " + file);
+            state.error = filePath.empty() ? (std::string("未找到 ") + kServiceConfigFile) : ("文件不存在: " + filePath);
             return ReturnCode::NotFound;
         }
 
         ServiceConfig config;
-        if (!LoadServiceFile(file, config))
+        if (!LoadServiceFile(filePath, config))
         {
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
@@ -468,7 +471,7 @@ namespace Utils::ServiceID
         // 对快照上锁，然后赋值避免重复
         std::lock_guard<std::mutex> lock(state.mtx);
         config.name = state.name;
-        config.file = state.file;
+        config.filePath = state.filePath;
         config.fromFile = state.loaded;
         config.error = state.error;
 
