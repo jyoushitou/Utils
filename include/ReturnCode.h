@@ -19,6 +19,7 @@ namespace Utils
         NotMatched = 23,       ///< 比较/匹配不成立（如忽略大小写比较不相等）
         Inactive = 24,         ///< 功能/状态未启用（如非调试构建、控制台关闭）
         EndOfFile = 25,        ///< 已到文件末尾（如起始行超过末尾、没有可读行）
+        NotOpen = 26,          ///< 文件/游标尚未打开（如 LineCursor 未 open 就读取）
         PermissionDenied = 31, ///< 权限不足
         Unauthorized = 32,     ///< 未登录 / 身份校验失败
         InternalError = 51,    ///< 服务内部未知异常
@@ -29,6 +30,7 @@ namespace Utils
         ReadOnlyFileSystem = 56, ///< 只读文件系统
         NoSpaceLeft = 57,      ///< 磁盘空间不足
         TooManyOpenFiles = 58, ///< 打开文件数超限
+        NotFile = 59,          ///< 路径存在但不是普通文件（如目录）
         Timeout = 61,          ///< 请求超时
         Busy = 62              ///< 服务繁忙、限流
     };

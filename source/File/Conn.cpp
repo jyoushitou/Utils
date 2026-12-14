@@ -48,7 +48,7 @@ namespace Utils::File::Conn
 
     /// @brief      判断路径是否为普通文件
     /// @param[in]  path 路径
-    /// @return     是普通文件 Success；不存在 NotFound；存在但不是普通文件 NotMatched；
+    /// @return     是普通文件 Success；不存在 NotFound；存在但不是普通文件 NotFile；
     ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分
     Utils::ReturnCode isRegularFile(const std::string& path)
     {
@@ -69,7 +69,7 @@ namespace Utils::File::Conn
         }
         if (!std::filesystem::is_regular_file(status))
         {
-            return Utils::ReturnCode::NotMatched;
+            return Utils::ReturnCode::NotFile;
         }
         return Utils::ReturnCode::Success;
     }
