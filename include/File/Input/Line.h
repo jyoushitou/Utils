@@ -27,6 +27,12 @@ namespace Utils::File::Input
     /// @return     成功 Success；参数为空 InvalidParam；不存在 NotFound；其余按 ReturnCode 细分
     Utils_API ReturnCode readAllLines(const std::string& path, FileString& lines);
 
+    /// @brief      判断是否空行或注释行
+    /// @details    空行、`#` 开头、`;` 开头、`//` 开头都视为注释行
+    /// @param[in]  text 已去掉首尾空白的行文本
+    /// @return     是空行或注释行返回 true
+    Utils_API bool isCommentLine(const std::string& text);
+
     /// @brief      读取单行（0 基）
     /// @param[in]  path      文件路径
     /// @param[in]  lineIndex 行号，0 表示第一行

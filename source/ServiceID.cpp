@@ -11,6 +11,7 @@
 
 #include "File/Conn.h"
 #include "File/Find.h"
+#include "File/Input.h"
 #include "File/Stream.h"
 #include "ServiceID.h"
 
@@ -51,12 +52,6 @@ namespace Utils::ServiceID
             std::string error;
         };
 
-        /// @brief 是否空行或注释行
-        bool IsCommentLine(const std::string& text)
-        {
-            return text.empty() || text[0] == '#' || text[0] == ';' ||
-                   (text.size() >= 2 && text[0] == '/' && text[1] == '/');
-        }
         /// @brief 是否 id 的别名
         bool IsIdKey(const std::string& normalized)
         {
@@ -135,7 +130,7 @@ namespace Utils::ServiceID
         bool ParseConfigLine(const std::string& line, ServiceParseState& state)
         {
             const std::string text = Utils::String::TrimCopy(line);
-            if (IsCommentLine(text))
+            if (Utils::File::Input::isCommentLine(text))
             {
                 return true;
             }

@@ -14,6 +14,15 @@
 
 namespace Utils::File::Input
 {
+    /// @brief      判断是否空行或注释行
+    /// @param[in]  text 已去掉首尾空白的行文本
+    /// @return     是空行或注释行返回 true
+    bool isCommentLine(const std::string& text)
+    {
+        return text.empty() || text[0] == '#' || text[0] == ';' ||
+               (text.size() >= 2 && text[0] == '/' && text[1] == '/');
+    }
+
     /// @brief      读取全部行（带返回码）
     /// @param[in]  path  文件路径
     /// @param[out] lines 行列表（调用前清空）

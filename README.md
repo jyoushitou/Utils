@@ -1,4 +1,4 @@
-# Utils
+﻿# Utils
 
 通用的 C++ 工具库，提供 **I/O 输出、文件读写、时间处理与程序优雅退出** 等基础设施，供上位项目直接复用。
 
@@ -46,7 +46,7 @@ Utils/
 │  │  ├─ Stream.h              # 流式游标：LineCursor
 │  │  ├─ Input.h               # 文件读取总入口：readFile + Line/Cursor
 │  │  └─ Input/
-│  │     ├─ Line.h             # readAllLines / readLine
+│  │     ├─ Line.h             # readAllLines / readLine / isCommentLine
 │  │     └─ Cursor.h           # readLines（游标）
 │  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
 │  ├─ Out.h                    # 输出模块总入口（包含下面四组）
@@ -70,7 +70,7 @@ Utils/
 │  │  ├─ Stream.cpp            # 流式游标
 │  │  ├─ Input/                # 文件读取实现
 │  │  │  ├─ Input.cpp          # readFile
-│  │  │  ├─ Line.cpp           # readAllLines / readLine
+│  │  │  ├─ Line.cpp           # readAllLines / readLine / isCommentLine
 │  │  │  ├─ Cursor.cpp         # readLines（游标）
 │  │  │  ├─ Internal.cpp       # 读取内部工具
 │  │  │  └─ Internal.h         # 内部接口（不安装）
