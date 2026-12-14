@@ -33,6 +33,11 @@ namespace Utils::String
     /// @return     去引号后的值（没有引号则只去首尾空白）
     Utils_API std::string Unquote(const std::string& value);
 
+    /// @brief      去掉 UTF-8 BOM
+    /// @details    仅当字符串以 UTF-8 BOM（EF BB BF）开头时删除这 3 个字节
+    /// @param[in,out] line 待处理文本
+    Utils_API void StripBom(std::string& line);
+
     /// @brief      忽略大小写的 ASCII 比较
     /// @param[in]  left  左值
     /// @param[in]  right 右值

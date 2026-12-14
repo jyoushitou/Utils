@@ -122,6 +122,17 @@ namespace Utils::String
         return returnVector;
     }
 
+    /// @brief      去掉 UTF-8 BOM
+    /// @param[in,out] line 待处理文本
+    void StripBom(std::string& line)
+    {
+        if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+            static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
+        {
+            line.erase(0, 3);
+        }
+    }
+
     /// @brief      严格解析整数
     /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制
     /// @param[out] value 解析结果

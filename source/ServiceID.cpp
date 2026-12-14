@@ -51,16 +51,6 @@ namespace Utils::ServiceID
             std::string error;
         };
 
-        /// @brief 去掉首行 UTF-8 BOM
-        void StripBom(std::string& line)
-        {
-            if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
-                static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
-            {
-                line.erase(0, 3);
-            }
-        }
-
         /// @brief 是否空行或注释行
         bool IsCommentLine(const std::string& text)
         {
@@ -256,7 +246,7 @@ namespace Utils::ServiceID
                 if (firstLine)
                 {
                     firstLine = false;
-                    StripBom(line);
+                    Utils::String::StripBom(line);
                 }
 
                 if (!ParseConfigLine(line, state))
