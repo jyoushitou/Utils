@@ -12,6 +12,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
 #include <windows.h>
 #else
 #include <sys/types.h>
@@ -184,7 +187,7 @@ namespace Utils::File::Conn
 
         // KB → 字节，并防止乘法溢出
         constexpr std::size_t kBytesPerKb = 1024;
-        if (logBufferLen > (std::numeric_limits<std::size_t>::max() / kBytesPerKb))
+        if (logBufferLen > ((std::numeric_limits<std::size_t>::max)() / kBytesPerKb))
         {
             return Utils::ReturnCode::InvalidParam;
         }
