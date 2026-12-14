@@ -41,6 +41,181 @@ namespace Utils::ServiceID
             return state;
         }
 
+        /// @brief 配置解析中间状态
+        struct ServiceParseState
+        {
+            Id id = Id::Test;
+            bool hasId = false;
+            std::string name;
+            bool hasName = false;
+            std::string error;
+        };
+
+        /// @brief 去掉首行 UTF-8 BOM
+        void StripBom(std::string& line)
+        {
+            if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
+                static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
+            {
+                line.erase(0, 3);
+            }
+        }
+
+        /// @brief 是否空行或注释行
+        bool IsCommentLine(const std::string& text)
+        {
+            return text.empty() || text[0] == '#' || text[0] == ';' ||
+                   (text.size() >= 2 && text[0] == '/' && text[1] == '/');
+        }
+        /// @brief 是否 id 的别名
+        bool IsIdKey(const std::string& normalized)
+        {
+            return normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
+                   normalized == "number" || normalized == "num" || normalized == "code" ||
+                   normalized == "servicecode";
+        }
+
+        /// @brief 是否 name 的别名
+        bool IsNameKey(const std::string& normalized)
+        {
+            return normalized == "name" || normalized == "servicename" || normalized == "title";
+        }
+
+        /// @brief 处理 key = value 配置项
+        /// @return true 继续；false 出错（state.error 已设置）
+        bool ApplyKeyValue(const std::string& key, const std::string& value, ServiceParseState& state)
+        {
+            const std::string normalized = Utils::String::NormalizeKey(key);
+            if (IsIdKey(normalized))
+            {
+                long parsed = 0;
+                if (Utils::String::ParseIntStrict(value, parsed) != ReturnCode::Success)
+                {
+                    state.error = "服务编号不是合法整数: " + value;
+                    return false;
+                }
+                state.id = static_cast<Id>(parsed);
+                state.hasId = true;
+                return true;
+            }
+
+            if (IsNameKey(normalized))
+            {
+                state.name = value;
+                state.hasName = true;
+                if (!state.hasId)
+                {
+                    Id byName = Id::Test;
+                    if (ServiceIDFromName(value, byName) == ReturnCode::Success)
+                    {
+                        state.id = byName;
+                        state.hasId = true;
+                    }
+                }
+                return true;
+            }
+
+            state.error = "未知配置项: " + key;
+            return false;
+        }
+
+        /// @brief 处理没有 key 的裸值
+        void ApplyBareValue(const std::string& value, ServiceParseState& state)
+        {
+            long parsed = 0;
+            if (Utils::String::ParseIntStrict(value, parsed) == ReturnCode::Success)
+            {
+                state.id = static_cast<Id>(parsed);
+                state.hasId = true;
+                return;
+            }
+
+            Id byName = Id::Test;
+            if (ServiceIDFromName(value, byName) == ReturnCode::Success)
+            {
+                state.id = byName;
+                state.hasId = true;
+            }
+            state.name = value;
+            state.hasName = true;
+        }
+
+        /// @brief 解析一行配置
+        /// @return true 继续；false 出错（state.error 已设置）
+        bool ParseConfigLine(const std::string& line, ServiceParseState& state)
+        {
+            const std::string text = Utils::String::TrimCopy(line);
+            if (IsCommentLine(text))
+            {
+                return true;
+            }
+
+            std::string key;
+            std::string value = text;
+            const std::size_t assignPos = text.find_first_of("=:");
+            if (assignPos != std::string::npos)
+            {
+                key = Utils::String::TrimCopy(text.substr(0, assignPos));
+                value = Utils::String::TrimCopy(text.substr(assignPos + 1));
+            }
+
+            // 行尾注释：`id = 11   # 用户服务` 只取 `11`
+            const std::size_t commentPos = value.find(" #");
+            if (commentPos != std::string::npos)
+            {
+                value = Utils::String::TrimCopy(value.substr(0, commentPos));
+            }
+            value = Utils::String::Unquote(value);
+
+            if (value.empty() && !key.empty())
+            {
+                return true; // 允许 `name =` 这种留空占位
+            }
+            if (key.empty())
+            {
+                ApplyBareValue(value, state);
+                return true;
+            }
+            return ApplyKeyValue(key, value, state);
+        }
+
+        /// @brief 校验并补全解析结果
+        /// @return true 成功；false 失败（state.error 已设置）
+        bool FinalizeParseState(ServiceParseState& state)
+        {
+            if (state.error.empty() && !state.hasId)
+            {
+                Id byName = Id::Test;
+                if (state.hasName && ServiceIDFromName(state.name, byName) == ReturnCode::Success)
+                {
+                    state.id = byName;
+                    state.hasId = true;
+                }
+                else if (state.hasName)
+                {
+                    state.error = "无法识别的服务名: " + state.name + "（请改成 id = <编号>，或使用内置服务名）";
+                }
+                else
+                {
+                    state.error = "缺少服务编号（写 id = 11，或直接写一行数字）";
+                }
+            }
+            if (state.error.empty() && static_cast<int>(state.id) < 0)
+            {
+                state.error = "服务编号不能为负数";
+            }
+            if (!state.error.empty())
+            {
+                return false;
+            }
+
+            // 配置里没写名字时回退到内置枚举名；未知编号留空，展示时再兜底成 ID:<编号>
+            if (state.name.empty())
+            {
+                state.name.assign(ServiceName(state.id));
+            }
+            return true;
+        }
         /// @brief 读取并解析配置文件
         /// @param[in]  path   配置文件路径
         /// @param[out] config 解析结果（含失败原因）
@@ -61,15 +236,8 @@ namespace Utils::ServiceID
                 return false;
             }
 
-            Id id = Id::Test;
-            bool hasId = false;
-
-            std::string name;
-            bool hasName = false;
-
-            std::string parseError;
+            ServiceParseState state;
             bool firstLine = true;
-
             std::string line;
             while (true)
             {
@@ -88,151 +256,36 @@ namespace Utils::ServiceID
                 if (firstLine)
                 {
                     firstLine = false;
-                    // 去掉 UTF-8 BOM：记事本保存的文件常带，否则第一项键名会解析失败
-                    if (line.size() >= 3 && static_cast<unsigned char>(line[0]) == 0xEF &&
-                        static_cast<unsigned char>(line[1]) == 0xBB && static_cast<unsigned char>(line[2]) == 0xBF)
-                    {
-                        line.erase(0, 3);
-                    }
+                    StripBom(line);
                 }
 
-                std::string text = Utils::String::TrimCopy(line);
-                if (text.empty() || text[0] == '#' || text[0] == ';' ||
-                    (text.size() >= 2 && text[0] == '/' && text[1] == '/'))
+                if (!ParseConfigLine(line, state))
                 {
-                    continue;
-                }
-
-                std::string key;
-                std::string value = text;
-                const std::size_t assignPos = text.find_first_of("=:");
-                if (assignPos != std::string::npos)
-                {
-                    key = Utils::String::TrimCopy(text.substr(0, assignPos));
-                    value = Utils::String::TrimCopy(text.substr(assignPos + 1));
-                }
-
-                // 行尾注释：`id = 11   # 用户服务` 只取 `11`
-                const std::size_t commentPos = value.find(" #");
-                if (commentPos != std::string::npos)
-                {
-                    value = Utils::String::TrimCopy(value.substr(0, commentPos));
-                }
-                value = Utils::String::Unquote(value);
-
-                if (value.empty() && !key.empty())
-                {
-                    continue; // 允许 `name =` 这种留空占位
-                }
-
-                if (!key.empty())
-                {
-                    const std::string normalized = Utils::String::NormalizeKey(key);
-                    if (normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
-                        normalized == "number" || normalized == "num" || normalized == "code" ||
-                        normalized == "servicecode")
-                    {
-                        long parsed = 0;
-                        if (Utils::String::ParseIntStrict(value, parsed) != ReturnCode::Success)
-                        {
-                            parseError = "服务编号不是合法整数: " + value;
-                            break;
-                        }
-                        id = static_cast<Id>(parsed);
-                        hasId = true;
-                    }
-                    else if (normalized == "name" || normalized == "servicename" || normalized == "title")
-                    {
-                        name = value;
-                        hasName = true;
-                        if (!hasId)
-                        {
-                            Id byName = Id::Test;
-                            if (ServiceIDFromName(value, byName) == ReturnCode::Success)
-                            {
-                                id = byName;
-                                hasId = true;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        parseError = "未知配置项: " + key;
-                        break;
-                    }
-                }
-                else
-                {
-                    // 裸值：数字当编号，其余当名字
-                    long parsed = 0;
-                    if (Utils::String::ParseIntStrict(value, parsed) == ReturnCode::Success)
-                    {
-                        id = static_cast<Id>(parsed);
-                        hasId = true;
-                    }
-                    else
-                    {
-                        Id byName = Id::Test;
-                        if (ServiceIDFromName(value, byName) == ReturnCode::Success)
-                        {
-                            id = byName;
-                            hasId = true;
-                        }
-                        name = value;
-                        hasName = true;
-                    }
+                    break;
                 }
             }
 
-            if (parseError.empty() && !hasId)
+            if (!FinalizeParseState(state))
             {
-                Id byName = Id::Test;
-                if (hasName && ServiceIDFromName(name, byName) == ReturnCode::Success)
-                {
-                    id = byName;
-                    hasId = true;
-                }
-                else if (hasName)
-                {
-                    parseError = "无法识别的服务名: " + name + "（请改成 id = <编号>，或使用内置服务名）";
-                }
-                else
-                {
-                    parseError = "缺少服务编号（写 id = 11，或直接写一行数字）";
-                }
-            }
-            if (parseError.empty() && static_cast<int>(id) < 0)
-            {
-                parseError = "服务编号不能为负数";
-            }
-
-            if (!parseError.empty())
-            {
-                config.error = parseError;
+                config.error = state.error;
                 return false;
             }
 
-            // 配置里没写名字时回退到内置枚举名；未知编号留空，展示时再兜底成 ID:<编号>
-            if (name.empty())
-            {
-                name.assign(ServiceName(id));
-            }
-
-            config.id = id;
-            config.name = name;
+            config.id = state.id;
+            config.name = state.name;
             config.fromFile = true;
             config.error.clear();
 
             // 关键：全局编号以配置文件为准，使用方无需再写 serviceID = RPCGateway;
-            serviceID.store(id);
+            serviceID.store(state.id);
 
-            ServiceState& state = GetServiceState();
-            std::lock_guard<std::mutex> lock(state.mtx);
-            state.id = id;
-            state.name = name;
-            state.filePath = path;
-            state.error.clear();
-            state.loaded = true;
+            ServiceState& serviceState = GetServiceState();
+            std::lock_guard<std::mutex> lock(serviceState.mtx);
+            serviceState.id = state.id;
+            serviceState.name = state.name;
+            serviceState.filePath = path;
+            serviceState.error.clear();
+            serviceState.loaded = true;
             return true;
         }
     } // namespace
