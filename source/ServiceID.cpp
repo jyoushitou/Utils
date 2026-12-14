@@ -11,7 +11,7 @@
 
 #include "File/Conn.h"
 #include "File/Find.h"
-#include "File/Input.h"
+#include "File/Stream.h"
 #include "ServiceID.h"
 
 #include "StringUtils.h"
@@ -52,12 +52,12 @@ namespace Utils::ServiceID
             config = ServiceConfig{};
             config.filePath = path;
 
-            Utils::File::FileString lines;
-            const ReturnCode readResult = Utils::File::Input::readAllLines(path, lines);
-            if (readResult != ReturnCode::Success)
+            Utils::File::Stream::LineCursor cursor;
+            const ReturnCode openResult = cursor.open(path);
+            if (openResult != ReturnCode::Success)
             {
-                config.error = "无法读取文件: " + path + "（ReturnCode=" +
-                               std::to_string(static_cast<int>(readResult)) + "）";
+                config.error = "无法打开文件: " + path + "（ReturnCode=" +
+                               std::to_string(static_cast<int>(openResult)) + "）";
                 return false;
             }
 
@@ -66,12 +66,25 @@ namespace Utils::ServiceID
 
             std::string name;
             bool hasName = false;
-            
+
             std::string parseError;
             bool firstLine = true;
 
-            for (std::string line : lines)
+            std::string line;
+            while (true)
             {
+                const ReturnCode readResult = cursor.nextLine(line);
+                if (readResult == ReturnCode::EndOfFile)
+                {
+                    break;
+                }
+                if (readResult != ReturnCode::Success)
+                {
+                    config.error = "读取文件失败: " + path + "（ReturnCode=" +
+                                   std::to_string(static_cast<int>(readResult)) + "）";
+                    return false;
+                }
+
                 if (firstLine)
                 {
                     firstLine = false;
