@@ -35,60 +35,6 @@ namespace Utils::File::Json
     {
     }
 
-    /// @brief 构造 null
-    JsonValue::JsonValue(std::nullptr_t) : JsonValue()
-    {
-    }
-
-    /// @brief 构造布尔值
-    /// @param[in] value 布尔值
-    JsonValue::JsonValue(bool value) : JsonValue()
-    {
-        setBool(value);
-    }
-
-    /// @brief 构造数字
-    /// @param[in] value 数字
-    JsonValue::JsonValue(double value) : JsonValue()
-    {
-        setNumber(value);
-    }
-
-    /// @brief 构造数字
-    /// @param[in] value 整数（转为 double 存储）
-    JsonValue::JsonValue(int value) : JsonValue()
-    {
-        setNumber(static_cast<double>(value));
-    }
-
-    /// @brief 构造字符串
-    /// @param[in] value 字符串（移动）
-    JsonValue::JsonValue(std::string value) : JsonValue()
-    {
-        setString(std::move(value));
-    }
-
-    /// @brief 构造字符串
-    /// @param[in] value C 字符串；nullptr 视作空串
-    JsonValue::JsonValue(const char* value) : JsonValue()
-    {
-        setString(value != nullptr ? std::string(value) : std::string());
-    }
-
-    /// @brief 构造数组
-    /// @param[in] value 数组（移动）
-    JsonValue::JsonValue(Array value) : JsonValue()
-    {
-        setArray(std::move(value));
-    }
-
-    /// @brief 构造对象
-    /// @param[in] value 对象（移动）
-    JsonValue::JsonValue(Object value) : JsonValue()
-    {
-        setObject(std::move(value));
-    }
-
     /// @brief 析构
     JsonValue::~JsonValue() = default;
 

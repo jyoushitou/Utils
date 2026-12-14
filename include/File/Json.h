@@ -10,6 +10,8 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "ReturnCode.h"
@@ -41,29 +43,49 @@ namespace Utils::File::Json
 
         /// @brief 构造 null
         JsonValue();
-        /// @brief 构造 null
-        JsonValue(std::nullptr_t);
-        /// @brief 构造布尔值
-        /// @param[in] value 布尔值
-        explicit JsonValue(bool value);
-        /// @brief 构造数字
-        /// @param[in] value 数字
-        explicit JsonValue(double value);
-        /// @brief 构造数字
-        /// @param[in] value 整数（转为 double 存储）
-        explicit JsonValue(int value);
-        /// @brief 构造字符串
-        /// @param[in] value 字符串（移动）
-        JsonValue(std::string value);
-        /// @brief 构造字符串
-        /// @param[in] value C 字符串；nullptr 视作空串
-        JsonValue(const char* value);
-        /// @brief 构造数组
-        /// @param[in] value 数组（移动）
-        JsonValue(Array value);
-        /// @brief 构造对象
-        /// @param[in] value 对象（移动）
-        JsonValue(Object value);
+        /// @brief 构造任意受支持的 JSON 值
+        /// @details 支持 bool、所有算术类型（统一转为 double）、std::string、C 字符串、
+        ///          Array、Object 与 nullptr；字符串/容器支持移动
+        /// @param[in] value 值
+        template <typename T,
+                  std::enable_if_t<!std::is_same_v<std::decay_t<T>, JsonValue>, int> = 0>
+        JsonValue(T&& value) : JsonValue()
+        {
+            using U = std::decay_t<T>;
+            if constexpr (std::is_same_v<U, std::nullptr_t>)
+            {
+                setNull();
+            }
+            else if constexpr (std::is_same_v<U, bool>)
+            {
+                setBool(value);
+            }
+            else if constexpr (std::is_arithmetic_v<U>)
+            {
+                setNumber(static_cast<double>(value));
+            }
+            else if constexpr (std::is_same_v<U, std::string>)
+            {
+                setString(std::forward<T>(value));
+            }
+            else if constexpr (std::is_same_v<U, const char*> || std::is_same_v<U, char*>)
+            {
+                const char* text = value;
+                setString(text != nullptr ? std::string(text) : std::string());
+            }
+            else if constexpr (std::is_same_v<U, Array>)
+            {
+                setArray(std::forward<T>(value));
+            }
+            else if constexpr (std::is_same_v<U, Object>)
+            {
+                setObject(std::forward<T>(value));
+            }
+            else
+            {
+                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的构造类型");
+            }
+        }
         /// @brief 析构
         ~JsonValue();
 
