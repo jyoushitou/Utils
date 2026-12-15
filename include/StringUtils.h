@@ -45,13 +45,21 @@ namespace Utils::String
     Utils_API ReturnCode EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
 
     /// @brief      严格解析整数
-    /// @details    允许前后空白、正负号、0x 十六进制、0b 二进制、0o 八进制；
+    /// @details    允许前后空白、正负号；进制可用前缀 0x/0b/0o 或后缀 h/b/o 标记；
     ///             整串必须都是合法数字
     /// @param[in]  text  待解析文本
     /// @param[out] value 解析结果
     /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
     /// @note       与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
     Utils_API ReturnCode ParseIntStrict(const std::string& text, long& value);
+
+    /// @brief      识别整数进制
+    /// @details    支持前缀 0x/0b/0o、后缀 h/b/o；无标记按十进制；
+    ///             允许前后空白与正负号
+    /// @param[in]  text 待识别文本
+    /// @return     2 / 8 / 10 / 16；无法识别返回 0
+    /// @note       只识别进制标记，不校验数字内容是否属于该进制
+    Utils_API int DetectIntegerRadix(const std::string& text);
 
     /// @brief      数据分词
     /// @details    按指定分隔符切分字符串，默认以 | 为区分

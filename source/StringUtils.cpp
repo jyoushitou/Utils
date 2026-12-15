@@ -133,8 +133,150 @@ namespace Utils::String
         }
     }
 
+    namespace
+    {
+        /// @brief 进制识别结果
+        struct IntegerRadix
+        {
+            int base = 10;         ///< 进制：2 / 8 / 10 / 16
+            std::size_t begin = 0; ///< 有效数字起始位置
+            std::size_t end = 0;   ///< 有效数字结束位置（不含）
+            bool valid = false;    ///< 是否识别到有效数字
+        };
+
+        /// @brief 进制前缀识别结果
+        struct IntegerPrefix
+        {
+            int base = 10;         ///< 识别到的进制
+            std::size_t begin = 0; ///< 有效数字起始位置
+            bool found = false;    ///< 是否识别到前缀
+        };
+
+        /// @brief 识别进制前缀
+        /// @details 支持 0x/0X 十六进制、0b/0B 二进制、0o/0O 八进制
+        /// @param[in] text   已去首尾空白的文本
+        /// @param[in] offset 数字起始位置（已跳过正负号）
+        /// @return 前缀识别结果
+        IntegerPrefix DetectIntegerPrefix(const std::string& text, std::size_t offset)
+        {
+            IntegerPrefix result;
+            result.begin = offset;
+            if (text.size() >= offset + 2 && text[offset] == '0')
+            {
+                const char prefix = text[offset + 1];
+                if (prefix == 'x' || prefix == 'X')
+                {
+                    result.base = 16;
+                    result.begin = offset + 2;
+                    result.found = true;
+                }
+                else if (prefix == 'b' || prefix == 'B')
+                {
+                    result.base = 2;
+                    result.begin = offset + 2;
+                    result.found = true;
+                }
+                else if (prefix == 'o' || prefix == 'O')
+                {
+                    result.base = 8;
+                    result.begin = offset + 2;
+                    result.found = true;
+                }
+            }
+            return result;
+        }
+
+        /// @brief 进制后缀识别结果
+        struct IntegerSuffix
+        {
+            int base = 10;       ///< 识别到的进制
+            std::size_t end = 0; ///< 有效数字结束位置（不含）
+            bool found = false;  ///< 是否识别到后缀
+        };
+
+        /// @brief 识别进制后缀
+        /// @details 支持 h/H 十六进制、b/B 二进制、o/O 八进制
+        /// @param[in] text   已去首尾空白的文本
+        /// @param[in] offset 数字起始位置（已跳过正负号）
+        /// @param[in] end    数字结束位置（不含）
+        /// @return 后缀识别结果
+        IntegerSuffix DetectIntegerSuffix(const std::string& text, std::size_t offset, std::size_t end)
+        {
+            IntegerSuffix result;
+            result.end = end;
+            if (end > offset + 1)
+            {
+                const char suffix = text[end - 1];
+                if (suffix == 'h' || suffix == 'H')
+                {
+                    result.base = 16;
+                    result.end = end - 1;
+                    result.found = true;
+                }
+                else if (suffix == 'b' || suffix == 'B')
+                {
+                    result.base = 2;
+                    result.end = end - 1;
+                    result.found = true;
+                }
+                else if (suffix == 'o' || suffix == 'O')
+                {
+                    result.base = 8;
+                    result.end = end - 1;
+                    result.found = true;
+                }
+            }
+            return result;
+        }
+
+        /// @brief 识别整数进制（统一入口）
+        /// @details 优先识别前缀，未命中时再识别后缀；都没有则按十进制
+        /// @param[in] text 已去首尾空白的文本（可含正负号）
+        /// @return 进制与有效数字范围
+        IntegerRadix DetectIntegerRadixParts(const std::string& text)
+        {
+            IntegerRadix result;
+            if (text.empty())
+            {
+                return result;
+            }
+
+            std::size_t offset = 0;
+            if (text[0] == '+' || text[0] == '-')
+            {
+                ++offset;
+            }
+            if (offset >= text.size())
+            {
+                return result;
+            }
+
+            result.begin = offset;
+            result.end = text.size();
+
+            const IntegerPrefix prefix = DetectIntegerPrefix(text, offset);
+            if (prefix.found)
+            {
+                result.base = prefix.base;
+                result.begin = prefix.begin;
+            }
+            else
+            {
+                const IntegerSuffix suffix = DetectIntegerSuffix(text, offset, text.size());
+                if (suffix.found)
+                {
+                    result.base = suffix.base;
+                    result.end = suffix.end;
+                }
+            }
+
+            result.valid = (result.begin < result.end);
+            return result;
+        }
+    } // namespace
+
     /// @brief      严格解析整数
-    /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制、0b 二进制、0o 八进制
+    /// @param[in]  text  待解析文本，支持 0x/0b/0o 前缀与 h/b/o 后缀
     /// @param[out] value 解析结果
     /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
     /// @note       与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
@@ -146,45 +288,17 @@ namespace Utils::String
             return ReturnCode::InvalidParam;
         }
 
-        //当前的指针
-        std::size_t offset = 0;
-        if (trimmed[offset] == '+' || trimmed[offset] == '-')
-        {
-            ++offset;
-        }
-
-        // 进制前缀：0x 十六进制、0b 二进制、0o 八进制；没有前缀则按十进制
-        int base = 10;
-        if (trimmed.size() >= offset + 2 && trimmed[offset] == '0')
-        {
-            const char prefix = trimmed[offset + 1];
-            if (prefix == 'x' || prefix == 'X')
-            {
-                base = 16;
-                offset += 2;
-            }
-            else if (prefix == 'b' || prefix == 'B')
-            {
-                base = 2;
-                offset += 2;
-            }
-            else if (prefix == 'o' || prefix == 'O')
-            {
-                base = 8;
-                offset += 2;
-            }
-        }
-
-        if (offset >= trimmed.size())
+        const IntegerRadix radix = DetectIntegerRadixParts(trimmed);
+        if (!radix.valid)
         {
             return ReturnCode::NotMatched;
         }
 
-        for (std::size_t i = offset; i < trimmed.size(); ++i)
+        for (std::size_t i = radix.begin; i < radix.end; ++i)
         {
             const unsigned char ch = static_cast<unsigned char>(trimmed[i]);
             bool valid = false;
-            switch (base)
+            switch (radix.base)
             {
             case 2:
                 valid = (ch == '0' || ch == '1');
@@ -207,22 +321,35 @@ namespace Utils::String
             }
         }
 
-        // 去掉进制前缀并保留符号，strtol 本身不认识 0b / 0o 前缀
+        // 去掉进制标记并保留符号，strtol 本身不认识 0b / 0o / 后缀
         std::string parseText;
         if (!trimmed.empty() && (trimmed[0] == '+' || trimmed[0] == '-'))
         {
             parseText.push_back(trimmed[0]);
         }
-        parseText += trimmed.substr(offset);
+        parseText += trimmed.substr(radix.begin, radix.end - radix.begin);
 
         errno = 0;
         char* end = nullptr;
-        const long parsed = std::strtol(parseText.c_str(), &end, base);
+        const long parsed = std::strtol(parseText.c_str(), &end, radix.base);
         if (errno != 0 || end == nullptr || end == parseText.c_str() || *end != '\0')
         {
             return ReturnCode::NotMatched;
         }
         value = parsed;
         return ReturnCode::Success;
+    }
+
+    /// @brief      识别整数进制
+    /// @details    支持前缀 0x/0b/0o、后缀 h/b/o；无标记按十进制；
+    ///             允许前后空白与正负号
+    /// @param[in]  text 待识别文本
+    /// @return     2 / 8 / 10 / 16；无法识别返回 0
+    /// @note       只识别进制标记，不校验数字内容是否属于该进制
+    int DetectIntegerRadix(const std::string& text)
+    {
+        const std::string trimmed = TrimCopy(text);
+        const IntegerRadix radix = DetectIntegerRadixParts(trimmed);
+        return radix.valid ? radix.base : 0;
     }
 } // namespace Utils::String

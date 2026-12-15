@@ -58,7 +58,7 @@ Utils/
 │  │  └─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
 │  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
-│  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / StripBom / EqualsIgnoreCase / ParseIntStrict / split
+│  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / StripBom / EqualsIgnoreCase / ParseIntStrict / DetectIntegerRadix / split
 │  ├─ TimeUtils.h              # 时间工具：nowTime / computeTime / getNowtime / getNowDay
 │  └─ Utils.h                  # 总入口：聚合各子模块 + debugBuild / buildMode / init
 ├─ source/                     # 实现（不安装）
@@ -369,7 +369,7 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 - `name` 别名：`name`、`servicename`、`title`
 - 注释用 `#`、`;` 或 `//`；行尾注释要在 `#` 前留一个空格（`id = 11  # 用户服务`）
 - 支持 UTF-8 BOM 与 CRLF，用记事本直接保存就能用
-- 编号必须是合法整数（也接受 `0x` 十六进制）；写错时**保持原编号不变**，并记录失败原因
+- 编号必须是合法整数：默认十进制，支持 `0x`/`0b`/`0o` 前缀或 `h`/`b`/`o` 后缀；写错时**保持原编号不变**，并记录失败原因
 
 也支持 JSON 对象格式（可用于 `service.txt`，也可以显式指定 `.json` 文件）：
 
@@ -652,7 +652,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（流式游标）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode` |
 | 日志文件 | `Utils::Out::Log`    | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘） |
 | 输出 | `Utils::Out` | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush） |
-| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `split` |
+| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `DetectIntegerRadix`（返回进制）/ `split` |
 
 ## 许可证
 
