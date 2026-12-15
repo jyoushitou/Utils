@@ -200,23 +200,44 @@ namespace Utils::File::Json
         {
         };
 
+        /// @brief 读取 bool 引用（类型不匹配返回 false）
         const bool& boolRef() const;
+        /// @brief 读取数字引用（类型不匹配返回 0）
         const double& numberRef() const;
+        /// @brief 读取字符串引用（类型不匹配返回空串）
         const std::string& stringRef() const;
+        /// @brief 读取数组引用（类型不匹配返回空数组）
         const Array& arrayRef() const;
+        /// @brief 读取对象引用（类型不匹配返回空对象）
         const Object& objectRef() const;
+        /// @brief 可变访问字符串（类型不匹配会转换为 String）
         std::string& stringRef();
+        /// @brief 可变访问数组（类型不匹配会转换为 Array）
         Array& arrayRef();
+        /// @brief 可变访问对象（类型不匹配会转换为 Object）
         Object& objectRef();
 
+        /// @brief 重置为 null
         void setNullImpl();
+        /// @brief 设置为布尔值
+        /// @param[in] value 布尔值
         void setBoolImpl(bool value);
+        /// @brief 设置为数字
+        /// @param[in] value 数字
         void setNumberImpl(double value);
+        /// @brief 设置为字符串
+        /// @param[in] value 字符串（移动）
         void setStringImpl(std::string value);
+        /// @brief 设置为数组
+        /// @param[in] value 数组（移动）
         void setArrayImpl(Array value);
+        /// @brief 设置为对象
+        /// @param[in] value 对象（移动）
         void setObjectImpl(Object value);
 
+        /// @brief 内部实现（pimpl）
         struct Impl;
+        /// @brief 内部实现指针
         std::unique_ptr<Impl> impl_;
     };
 
