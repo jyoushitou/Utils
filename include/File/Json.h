@@ -108,7 +108,7 @@ namespace Utils::File::Json
             }
             else
             {
-                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的 as 类型");
+                static_assert(AlwaysFalse<T>::value, "JsonValue: 不支持的 as 类型");
             }
         }
 
@@ -175,7 +175,7 @@ namespace Utils::File::Json
             }
             else
             {
-                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的设置类型");
+                static_assert(AlwaysFalse<T>::value, "JsonValue: 不支持的设置类型");
             }
         }
 
@@ -194,6 +194,12 @@ namespace Utils::File::Json
         JsonValue* find(const std::string& key);
 
     private:
+        /// @brief 恒假类型，用于在 if constexpr 的 else 分支触发 static_assert
+        template <typename>
+        struct AlwaysFalse : std::false_type
+        {
+        };
+
         const bool& boolRef() const;
         const double& numberRef() const;
         const std::string& stringRef() const;
