@@ -248,7 +248,7 @@ namespace Utils::File::Json
     /// @param[out] value  解析结果（仅成功时更新）
     /// @param[out] error  可选，解析失败时的原因
     /// @return     成功 Success；语法/结构错误 ParseFail
-    /// @note       嵌套深度上限 256
+    /// @note       支持 UTF-8 BOM；嵌套深度上限 256
     Utils_API ReturnCode parse(const std::string& text, JsonValue& value, std::string* error = nullptr);
 
     /// @brief      读取并解析 JSON 文件

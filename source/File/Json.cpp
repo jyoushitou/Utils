@@ -305,6 +305,14 @@ namespace Utils::File::Json
             /// @brief 跳过空白字符
             void skipWhitespace()
             {
+                // 允许 UTF-8 BOM 开头
+                if (pos_ == 0 && text_.size() >= 3 &&
+                    static_cast<unsigned char>(text_[0]) == 0xEF &&
+                    static_cast<unsigned char>(text_[1]) == 0xBB &&
+                    static_cast<unsigned char>(text_[2]) == 0xBF)
+                {
+                    pos_ = 3;
+                }
                 while (pos_ < text_.size())
                 {
                     const char c = text_[pos_];

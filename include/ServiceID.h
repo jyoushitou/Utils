@@ -109,7 +109,8 @@ namespace Utils::ServiceID
     };
 
     /// @brief      从配置文件读取服务编号
-    /// @details    读取 id / name 两项并写入全局 serviceID，实现「编号不写死」
+    /// @details    支持文本键值格式与 JSON 对象格式；读取 id / name 两项并写入全局 serviceID，
+    ///             实现「编号不写死」
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
     /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail；
     ///             失败时保持原有编号不变
