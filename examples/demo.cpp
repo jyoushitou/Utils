@@ -1,7 +1,7 @@
 ﻿/// @file        demo.cpp
-/// @brief       Utils 使用示例：文件读写、日志、分级输出、字符串工具、并发、优雅退出
+/// @brief       Utils 使用示例：文件读写、流式游标、查找、JSON、日志、字符串、并发、优雅退出
 /// @author      jyoushitou
-/// @date        2026-12-13
+/// @date        2026-12-15
 /// @copyright   Copyright (c) 2026
 
 #include "Utils.h"
@@ -78,11 +78,55 @@ int main()
                        ")，第三次 " + std::to_string(third.size()) + " 行(pos " + std::to_string(thirdPos) + ")");
     Utils::File::Input::resetCursor(demoPath);
 
-    // 7) 直接写日志文件（不经过 Out 的格式化）
+    // 7) 流式游标：一次打开，逐行读取；可 rewind 回开头
+    Utils::File::Stream::LineCursor cursor;
+    const auto cursorOpenRc = cursor.open(demoPath);
+    std::string streamLine;
+    std::size_t streamLineCount = 0;
+    while (cursor.nextLine(streamLine) == Utils::ReturnCode::Success)
+    {
+        ++streamLineCount;
+    }
+    const auto rewindRc = cursor.rewind();
+    const auto firstStreamRc = cursor.nextLine(streamLine);
+    Utils::Out::Release::outMsg("流式游标：open=" + Rc(cursorOpenRc) + " 行数=" + std::to_string(streamLineCount) +
+                       " rewind=" + Rc(rewindRc) + " 首行rc=" + Rc(firstStreamRc) +
+                       " lineNumber=" + std::to_string(cursor.lineNumber()));
+    cursor.close();
+
+    // 8) 文件查找：当前目录 → 可执行目录 → 可执行目录/config
+    Utils::Out::Release::outMsg("findFile：service.txt -> [" + Utils::File::Find::findFile("service.txt") +
+                       "]，missing.txt -> [" + Utils::File::Find::findFile("missing.txt") + "]");
+
+    // 9) JSON：解析、访问、序列化、文件读写
+    Utils::File::Json::JsonValue json;
+    std::string jsonError;
+    const auto jsonParseRc = Utils::File::Json::parse(
+        R"({"id":11,"name":"User","tags":["a","b"],"active":true})", json, &jsonError);
+    const Utils::File::Json::JsonValue::Object& jsonObject =
+        json.as<Utils::File::Json::JsonValue::Object>();
+    const std::string jsonName = jsonObject.at("name").as<std::string>();
+    const Utils::File::Json::JsonValue::Array& jsonTags =
+        jsonObject.at("tags").as<Utils::File::Json::JsonValue::Array>();
+    Utils::Out::Release::outMsg("JSON：parse=" + Rc(jsonParseRc) + " name=[" + jsonName +
+                       "] tags=" + std::to_string(jsonTags.size()) +
+                       " compact=" + Utils::File::Json::stringify(json, false));
+
+    const std::string jsonPath = "demo-dir/config.json";
+    const auto jsonWriteRc = Utils::File::Json::writeFile(jsonPath, json, true);
+    Utils::File::Json::JsonValue jsonFromFile;
+    const auto jsonReadRc = Utils::File::Json::parseFile(jsonPath, jsonFromFile, &jsonError);
+    const Utils::File::Json::JsonValue::Object& fileObject =
+        jsonFromFile.as<Utils::File::Json::JsonValue::Object>();
+    Utils::Out::Release::outMsg("JSON 文件：write=" + Rc(jsonWriteRc) + " read=" + Rc(jsonReadRc) +
+                       " id=" + std::to_string(static_cast<int>(
+                           fileObject.at("id").as<double>())));
+
+    // 10) 直接写日志文件（不经过 Out 的格式化）
     Utils::Out::Log::outLog("demo: 这条日志绕过 Out 格式化，直接写入日志文件");
     Utils::Out::Log::flushLog();
 
-    // 8) 分级输出：被级别过滤时返回 Inactive，正常输出返回 Success
+    // 11) 分级输出：被级别过滤时返回 Inactive，正常输出返回 Success
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Info);
     const auto debugRc = Utils::Out::Debug::outDebug("这条 DEBUG 默认不可见");
     Utils::Out::Release::outMsg("outDebug（Info 级别）rc=" + Rc(debugRc) + "（24=Inactive）");
@@ -96,7 +140,7 @@ int main()
     Utils::Out::Release::outWarn("这条是 WARN");
     Utils::Out::Release::outErr("这条是 ERROR（立即落盘）");
 
-    // 9) 字符串工具（Utils::String）
+    // 12) 字符串工具（Utils::String）
     Utils::Out::Release::outMsg("TrimCopy        : [" + Utils::String::TrimCopy("  hello  ") + "]");
     Utils::Out::Release::outMsg("NormalizeKey    : " + Utils::String::NormalizeKey("Service_ID"));
     Utils::Out::Release::outMsg("Unquote         : " + Utils::String::Unquote("\"quoted\""));
@@ -104,7 +148,19 @@ int main()
                        (Utils::String::EqualsIgnoreCase("uSeR", "User") == Utils::ReturnCode::Success ? "true" : "false"));
     Utils::Out::Release::outMsg("split           : " + std::to_string(Utils::String::split("a|b|c", 0, '|').size()) + " 段");
 
-    // 10) 并发日志：读写锁保证整行输出，不会互相穿插
+    long parsedInt = 0;
+    const auto parseIntRc = Utils::String::ParseIntStrict("  -0b101 ", parsedInt);
+    Utils::Out::Release::outMsg("ParseIntStrict : -0b101 rc=" + Rc(parseIntRc) +
+                       " value=" + std::to_string(parsedInt));
+    Utils::Out::Release::outMsg("DetectIntegerRadix: 0x1F=" + std::to_string(Utils::String::DetectIntegerRadix("0x1F")) +
+                       " 1Fh=" + std::to_string(Utils::String::DetectIntegerRadix("1Fh")) +
+                       " 101b=" + std::to_string(Utils::String::DetectIntegerRadix("101b")) +
+                       " 17o=" + std::to_string(Utils::String::DetectIntegerRadix("17o")));
+    std::string bomText = "\xEF\xBB\xBFid = 11";
+    Utils::String::StripBom(bomText);
+    Utils::Out::Release::outMsg("StripBom        : [" + bomText + "]");
+
+    // 13) 并发日志：读写锁保证整行输出，不会互相穿插
     std::vector<std::thread> workers;
     for (int t = 0; t < 4; ++t)
     {
@@ -120,12 +176,12 @@ int main()
         worker.join();
     }
 
-    // 11) 时间与日志文件
+    // 14) 时间与日志文件
     Utils::Out::Release::outMsg("当前时间：" + Utils::Time::getNowtime());
     Utils::Out::Release::outMsg("当前日期：" + Utils::Time::getNowDay());
     Utils::Out::Release::outMsg("日志文件：" + Utils::File::Conn::currentLogFile());
 
-    // 12) 优雅退出：注册停止回调，触发时会先执行回调再落盘关闭日志
+    // 15) 优雅退出：注册停止回调，触发时会先执行回调再落盘关闭日志
     Utils::Exit::registerStopCallback([]() { Utils::Out::Release::outMsg("停止回调：清理资源"); });
     Utils::Exit::gracefulShutdown();
 
