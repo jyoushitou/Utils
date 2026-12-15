@@ -79,34 +79,61 @@ namespace Utils::File::Json
         /// @return 类型一致返回 true
         bool is(JsonType expected) const noexcept;
 
-        /// @brief 读取布尔值
-        /// @return 布尔值；类型不匹配返回 false
-        bool asBool() const noexcept;
-        /// @brief 读取数字
-        /// @return 数字；类型不匹配返回 0
-        double asNumber() const noexcept;
-        /// @brief 读取字符串
-        /// @return 字符串引用；类型不匹配返回空串
-        const std::string& asString() const;
-        /// @brief 读取数组
-        /// @return 数组引用；类型不匹配返回空数组
-        const Array& asArray() const;
-        /// @brief 读取对象
-        /// @return 对象引用；类型不匹配返回空对象
-        const Object& asObject() const;
+        /// @brief 读取指定类型的值
+        /// @tparam T bool / double / std::string / Array / Object
+        /// @return 类型匹配时返回内部值的 const 引用；不匹配时返回默认空值
+        /// @note   T 不支持时编译期报错
+        template <typename T>
+        const T& as() const
+        {
+            if constexpr (std::is_same_v<T, bool>)
+            {
+                return boolRef();
+            }
+            else if constexpr (std::is_same_v<T, double>)
+            {
+                return numberRef();
+            }
+            else if constexpr (std::is_same_v<T, std::string>)
+            {
+                return stringRef();
+            }
+            else if constexpr (std::is_same_v<T, Array>)
+            {
+                return arrayRef();
+            }
+            else if constexpr (std::is_same_v<T, Object>)
+            {
+                return objectRef();
+            }
+            else
+            {
+                static_assert(!std::is_same_v<T, T>, "JsonValue: 不支持的 as 类型");
+            }
+        }
 
-        /// @brief 可变访问数组
-        /// @details 类型不匹配时会转换为 Array
-        /// @return 数组引用
-        Array& asArray();
-        /// @brief 可变访问对象
-        /// @details 类型不匹配时会转换为 Object
-        /// @return 对象引用
-        Object& asObject();
-        /// @brief 可变访问字符串
-        /// @details 类型不匹配时会转换为 String
-        /// @return 字符串引用
-        std::string& asString();
+        /// @brief 可变读取字符串 / 数组 / 对象
+        /// @details 类型不匹配时会转换为对应类型
+        /// @tparam T std::string / Array / Object
+        /// @return 内部值的引用
+        template <typename T,
+                  std::enable_if_t<std::is_same_v<T, std::string> || std::is_same_v<T, Array> ||
+                                   std::is_same_v<T, Object>, int> = 0>
+        T& as()
+        {
+            if constexpr (std::is_same_v<T, std::string>)
+            {
+                return stringRef();
+            }
+            else if constexpr (std::is_same_v<T, Array>)
+            {
+                return arrayRef();
+            }
+            else
+            {
+                return objectRef();
+            }
+        }
 
         /// @brief 设置任意受支持的 JSON 值
         /// @details 支持 bool、所有算术类型（统一转为 double）、std::string、C 字符串、
@@ -167,6 +194,15 @@ namespace Utils::File::Json
         JsonValue* find(const std::string& key);
 
     private:
+        const bool& boolRef() const;
+        const double& numberRef() const;
+        const std::string& stringRef() const;
+        const Array& arrayRef() const;
+        const Object& objectRef() const;
+        std::string& stringRef();
+        Array& arrayRef();
+        Object& objectRef();
+
         void setNullImpl();
         void setBoolImpl(bool value);
         void setNumberImpl(double value);

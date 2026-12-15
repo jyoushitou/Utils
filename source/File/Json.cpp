@@ -92,41 +92,54 @@ namespace Utils::File::Json
         return type() == expected;
     }
 
-    /// @brief 读取布尔值；类型不匹配返回 false
-    bool JsonValue::asBool() const noexcept
+    /// @brief 读取 bool 引用；类型不匹配返回 false
+    const bool& JsonValue::boolRef() const
     {
-        return impl_ ? impl_->boolValue : false;
+        static const bool empty = false;
+        return impl_ ? impl_->boolValue : empty;
     }
 
-    /// @brief 读取数字；类型不匹配返回 0
-    double JsonValue::asNumber() const noexcept
+    /// @brief 读取数字引用；类型不匹配返回 0
+    const double& JsonValue::numberRef() const
     {
-        return impl_ ? impl_->numberValue : 0.0;
+        static const double empty = 0.0;
+        return impl_ ? impl_->numberValue : empty;
     }
 
-    /// @brief 读取字符串；类型不匹配返回空串
-    const std::string& JsonValue::asString() const
+    /// @brief 读取字符串引用；类型不匹配返回空串
+    const std::string& JsonValue::stringRef() const
     {
         static const std::string empty;
         return impl_ ? impl_->stringValue : empty;
     }
 
-    /// @brief 读取数组（const）；类型不匹配返回空数组
-    const JsonValue::Array& JsonValue::asArray() const
+    /// @brief 读取数组引用；类型不匹配返回空数组
+    const JsonValue::Array& JsonValue::arrayRef() const
     {
         static const Array empty;
         return impl_ ? impl_->arrayValue : empty;
     }
 
-    /// @brief 读取对象（const）；类型不匹配返回空对象
-    const JsonValue::Object& JsonValue::asObject() const
+    /// @brief 读取对象引用；类型不匹配返回空对象
+    const JsonValue::Object& JsonValue::objectRef() const
     {
         static const Object empty;
         return impl_ ? impl_->objectValue : empty;
     }
 
+    /// @brief 可变访问字符串；类型不匹配会转换为 String
+    std::string& JsonValue::stringRef()
+    {
+        if (!impl_)
+        {
+            impl_ = std::make_unique<Impl>();
+        }
+        impl_->type = JsonType::String;
+        return impl_->stringValue;
+    }
+
     /// @brief 可变访问数组；类型不匹配会转换为 Array
-    JsonValue::Array& JsonValue::asArray()
+    JsonValue::Array& JsonValue::arrayRef()
     {
         if (!impl_)
         {
@@ -137,7 +150,7 @@ namespace Utils::File::Json
     }
 
     /// @brief 可变访问对象；类型不匹配会转换为 Object
-    JsonValue::Object& JsonValue::asObject()
+    JsonValue::Object& JsonValue::objectRef()
     {
         if (!impl_)
         {
@@ -145,17 +158,6 @@ namespace Utils::File::Json
         }
         impl_->type = JsonType::Object;
         return impl_->objectValue;
-    }
-
-    /// @brief 可变访问字符串；类型不匹配会转换为 String
-    std::string& JsonValue::asString()
-    {
-        if (!impl_)
-        {
-            impl_ = std::make_unique<Impl>();
-        }
-        impl_->type = JsonType::String;
-        return impl_->stringValue;
     }
 
     /// @brief 重置为 null
@@ -846,17 +848,17 @@ namespace Utils::File::Json
                 out += "null";
                 break;
             case JsonType::Bool:
-                out += value.asBool() ? "true" : "false";
+                out += value.as<bool>() ? "true" : "false";
                 break;
             case JsonType::Number:
-                out += numberToString(value.asNumber());
+                out += numberToString(value.as<double>());
                 break;
             case JsonType::String:
-                appendEscaped(out, value.asString());
+                appendEscaped(out, value.as<std::string>());
                 break;
             case JsonType::Array:
             {
-                const JsonValue::Array& array = value.asArray();
+                const JsonValue::Array& array = value.as<JsonValue::Array>();
                 if (array.empty())
                 {
                     out += "[]";
@@ -894,7 +896,7 @@ namespace Utils::File::Json
             }
             case JsonType::Object:
             {
-                const JsonValue::Object& object = value.asObject();
+                const JsonValue::Object& object = value.as<JsonValue::Object>();
                 if (object.empty())
                 {
                     out += "{}";
