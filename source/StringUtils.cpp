@@ -134,7 +134,7 @@ namespace Utils::String
     }
 
     /// @brief      严格解析整数
-    /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制
+    /// @param[in]  text  待解析文本，允许前后空白、正负号、0x 十六进制、0b 二进制、0o 八进制
     /// @param[out] value 解析结果
     /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
     /// @note       与 std::stoi 不同：不接受 "11abc" 这种半截数字，避免配错却悄悄生效
@@ -146,18 +146,33 @@ namespace Utils::String
             return ReturnCode::InvalidParam;
         }
 
+        //当前的指针
         std::size_t offset = 0;
         if (trimmed[offset] == '+' || trimmed[offset] == '-')
         {
             ++offset;
         }
 
+        // 进制前缀：0x 十六进制、0b 二进制、0o 八进制；没有前缀则按十进制
         int base = 10;
-        if (trimmed.size() >= offset + 2 && trimmed[offset] == '0' &&
-            (trimmed[offset + 1] == 'x' || trimmed[offset + 1] == 'X'))
+        if (trimmed.size() >= offset + 2 && trimmed[offset] == '0')
         {
-            base = 16;
-            offset += 2;
+            const char prefix = trimmed[offset + 1];
+            if (prefix == 'x' || prefix == 'X')
+            {
+                base = 16;
+                offset += 2;
+            }
+            else if (prefix == 'b' || prefix == 'B')
+            {
+                base = 2;
+                offset += 2;
+            }
+            else if (prefix == 'o' || prefix == 'O')
+            {
+                base = 8;
+                offset += 2;
+            }
         }
 
         if (offset >= trimmed.size())
@@ -168,17 +183,42 @@ namespace Utils::String
         for (std::size_t i = offset; i < trimmed.size(); ++i)
         {
             const unsigned char ch = static_cast<unsigned char>(trimmed[i]);
-            const bool valid = (base == 10) ? (ch >= '0' && ch <= '9') : (std::isxdigit(ch) != 0);
+            bool valid = false;
+            switch (base)
+            {
+            case 2:
+                valid = (ch == '0' || ch == '1');
+                break;
+            case 8:
+                valid = (ch >= '0' && ch <= '7');
+                break;
+            case 10:
+                valid = (ch >= '0' && ch <= '9');
+                break;
+            case 16:
+                valid = (std::isxdigit(ch) != 0);
+                break;
+            default:
+                break;
+            }
             if (!valid)
             {
                 return ReturnCode::NotMatched;
             }
         }
 
+        // 去掉进制前缀并保留符号，strtol 本身不认识 0b / 0o 前缀
+        std::string parseText;
+        if (!trimmed.empty() && (trimmed[0] == '+' || trimmed[0] == '-'))
+        {
+            parseText.push_back(trimmed[0]);
+        }
+        parseText += trimmed.substr(offset);
+
         errno = 0;
         char* end = nullptr;
-        const long parsed = std::strtol(trimmed.c_str(), &end, base);
-        if (errno != 0 || end == nullptr || *end != '\0')
+        const long parsed = std::strtol(parseText.c_str(), &end, base);
+        if (errno != 0 || end == nullptr || end == parseText.c_str() || *end != '\0')
         {
             return ReturnCode::NotMatched;
         }

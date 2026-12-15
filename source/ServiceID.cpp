@@ -29,31 +29,33 @@ namespace Utils::ServiceID
         /// @note 多线程访问需要加锁，故用函数内静态对象（C++11 起初始化是线程安全的）
         struct ServiceState
         {
-            std::mutex mtx;      ///< 保护下面各字段
-            Id id = Id::Test;    ///< 配置里读到的编号
-            std::string name;    ///< 配置里的服务名（空表示未显式配置）
+            std::mutex mtx;       ///< 保护下面各字段
+            Id id = Id::Test;     ///< 配置里读到的编号
+            std::string name;     ///< 配置里的服务名（空表示未显式配置）
             std::string filePath; ///< 最近一次成功读取的文件路径
-            std::string error;   ///< 最近一次失败原因
-            bool loaded = false; ///< 是否已有成功加载的配置
+            std::string error;    ///< 最近一次失败原因
+            bool loaded = false;  ///< 是否已有成功加载的配置
+        };
+
+        /// @brief 配置解析中间状态
+        struct ServiceParseState
+        {
+            Id id = Id::Test;     ///< 解析出的编号
+            bool hasId = false;   ///< 是否显式解析到编号
+            std::string name;     ///< 解析出的服务名
+            bool hasName = false; ///< 是否显式解析到服务名
+            std::string error;    ///< 解析错误；为空表示尚未出错
         };
 
         /// @brief 取全局状态对象
         /// @return 进程内唯一的状态引用
         ServiceState& GetServiceState()
         {
+            // 全局固定状态对象
             static ServiceState state;
+
             return state;
         }
-
-        /// @brief 配置解析中间状态
-        struct ServiceParseState
-        {
-            Id id = Id::Test;        ///< 解析出的编号
-            bool hasId = false;      ///< 是否显式解析到编号
-            std::string name;        ///< 解析出的服务名
-            bool hasName = false;    ///< 是否显式解析到服务名
-            std::string error;       ///< 解析错误；为空表示尚未出错
-        };
 
         /// @brief 是否 id 的别名
         /// @param[in] normalized 已规范化的键名
@@ -61,8 +63,7 @@ namespace Utils::ServiceID
         bool IsIdKey(const std::string& normalized)
         {
             return normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
-                   normalized == "number" || normalized == "num" || normalized == "code" ||
-                   normalized == "servicecode";
+                   normalized == "number" || normalized == "num" || normalized == "code" || normalized == "servicecode";
         }
 
         /// @brief 是否 name 的别名
@@ -374,8 +375,8 @@ namespace Utils::ServiceID
             const ReturnCode openResult = cursor.open(path);
             if (openResult != ReturnCode::Success)
             {
-                config.error = "无法打开文件: " + path + "（ReturnCode=" +
-                               std::to_string(static_cast<int>(openResult)) + "）";
+                config.error =
+                    "无法打开文件: " + path + "（ReturnCode=" + std::to_string(static_cast<int>(openResult)) + "）";
                 return false;
             }
 
@@ -421,8 +422,8 @@ namespace Utils::ServiceID
 
             if (readResult != ReturnCode::Success && readResult != ReturnCode::EndOfFile)
             {
-                config.error = "读取文件失败: " + path + "（ReturnCode=" +
-                               std::to_string(static_cast<int>(readResult)) + "）";
+                config.error =
+                    "读取文件失败: " + path + "（ReturnCode=" + std::to_string(static_cast<int>(readResult)) + "）";
                 return false;
             }
 
@@ -533,8 +534,8 @@ namespace Utils::ServiceID
         {
             ServiceState& state = GetServiceState();
             std::lock_guard<std::mutex> lock(state.mtx);
-            state.error = "配置文件不可用: " + filePath + "（ReturnCode=" +
-                          std::to_string(static_cast<int>(fileCheck)) + "）";
+            state.error =
+                "配置文件不可用: " + filePath + "（ReturnCode=" + std::to_string(static_cast<int>(fileCheck)) + "）";
             return ReturnCode::NotFound;
         }
 

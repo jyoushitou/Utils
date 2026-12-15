@@ -45,7 +45,8 @@ namespace Utils::String
     Utils_API ReturnCode EqualsIgnoreCase(std::string_view left, std::string_view right) noexcept;
 
     /// @brief      严格解析整数
-    /// @details    允许前后空白、正负号、0x 十六进制；整串必须都是合法数字
+    /// @details    允许前后空白、正负号、0x 十六进制、0b 二进制、0o 八进制；
+    ///             整串必须都是合法数字
     /// @param[in]  text  待解析文本
     /// @param[out] value 解析结果
     /// @return     成功 Success；参数为空 InvalidParam；格式非法或溢出 NotMatched
