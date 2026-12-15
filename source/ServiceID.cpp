@@ -29,7 +29,7 @@ namespace Utils::ServiceID
             std::mutex mtx;      ///< 保护下面各字段
             Id id = Id::Test;    ///< 配置里读到的编号
             std::string name;    ///< 配置里的服务名（空表示未显式配置）
-            std::string filePath;    ///< 最近一次成功读取的文件
+            std::string filePath; ///< 最近一次成功读取的文件路径
             std::string error;   ///< 最近一次失败原因
             bool loaded = false; ///< 是否已有成功加载的配置
         };
@@ -45,14 +45,16 @@ namespace Utils::ServiceID
         /// @brief 配置解析中间状态
         struct ServiceParseState
         {
-            Id id = Id::Test;
-            bool hasId = false;
-            std::string name;
-            bool hasName = false;
-            std::string error;
+            Id id = Id::Test;        ///< 解析出的编号
+            bool hasId = false;      ///< 是否显式解析到编号
+            std::string name;        ///< 解析出的服务名
+            bool hasName = false;    ///< 是否显式解析到服务名
+            std::string error;       ///< 解析错误；为空表示尚未出错
         };
 
         /// @brief 是否 id 的别名
+        /// @param[in] normalized 已规范化的键名
+        /// @return 是 id 的别名返回 true
         bool IsIdKey(const std::string& normalized)
         {
             return normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
@@ -61,12 +63,17 @@ namespace Utils::ServiceID
         }
 
         /// @brief 是否 name 的别名
+        /// @param[in] normalized 已规范化的键名
+        /// @return 是 name 的别名返回 true
         bool IsNameKey(const std::string& normalized)
         {
             return normalized == "name" || normalized == "servicename" || normalized == "title";
         }
 
         /// @brief 处理 key = value 配置项
+        /// @param[in]     key   原始键名
+        /// @param[in]     value 已去注释/引号的值
+        /// @param[in,out] state 解析中间状态
         /// @return true 继续；false 出错（state.error 已设置）
         bool ApplyKeyValue(const std::string& key, const std::string& value, ServiceParseState& state)
         {
@@ -105,6 +112,8 @@ namespace Utils::ServiceID
         }
 
         /// @brief 处理没有 key 的裸值
+        /// @param[in]     value 裸值文本
+        /// @param[in,out] state 解析中间状态
         void ApplyBareValue(const std::string& value, ServiceParseState& state)
         {
             long parsed = 0;
@@ -126,6 +135,8 @@ namespace Utils::ServiceID
         }
 
         /// @brief 解析一行配置
+        /// @param[in]     line  原始行文本
+        /// @param[in,out] state 解析中间状态
         /// @return true 继续；false 出错（state.error 已设置）
         bool ParseConfigLine(const std::string& line, ServiceParseState& state)
         {
@@ -165,6 +176,7 @@ namespace Utils::ServiceID
         }
 
         /// @brief 校验并补全解析结果
+        /// @param[in,out] state 解析中间状态
         /// @return true 成功；false 失败（state.error 已设置）
         bool FinalizeParseState(ServiceParseState& state)
         {
@@ -201,6 +213,7 @@ namespace Utils::ServiceID
             }
             return true;
         }
+
         /// @brief 读取并解析配置文件
         /// @param[in]  path   配置文件路径
         /// @param[out] config 解析结果（含失败原因）
@@ -395,6 +408,7 @@ namespace Utils::ServiceID
     }
 
     /// @brief      获取当前服务配置快照
+    /// @return     配置快照；未加载过时 fromFile 为 false、error 说明原因
     ServiceConfig currentServiceConfig()
     {
         ServiceConfig config;
@@ -414,6 +428,7 @@ namespace Utils::ServiceID
     }
 
     /// @brief      获取当前服务名
+    /// @return     可直接用于日志显示的服务名称
     std::string serviceName()
     {
         const Id currentId = serviceID.load();
