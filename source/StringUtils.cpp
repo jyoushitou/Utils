@@ -144,12 +144,13 @@ namespace Utils::String
             bool valid = false;    ///< 是否识别到有效数字
         };
 
-        /// @brief 进制前缀识别结果
-        struct IntegerPrefix
+        /// @brief 进制标记识别结果
+        /// @details 前缀时 pos 表示有效数字起始位置；后缀时 pos 表示有效数字结束位置（不含）
+        struct IntegerRadixMark
         {
-            int base = 10;         ///< 识别到的进制
-            std::size_t begin = 0; ///< 有效数字起始位置
-            bool found = false;    ///< 是否识别到前缀
+            int base = 10;       ///< 识别到的进制
+            std::size_t pos = 0; ///< 前缀→数字起点；后缀→数字终点
+            bool found = false;  ///< 是否识别到标记
         };
 
         /// @brief 识别进制前缀
@@ -157,42 +158,34 @@ namespace Utils::String
         /// @param[in] text   已去首尾空白的文本
         /// @param[in] offset 数字起始位置（已跳过正负号）
         /// @return 前缀识别结果
-        IntegerPrefix DetectIntegerPrefix(const std::string& text, std::size_t offset)
+        IntegerRadixMark DetectIntegerPrefix(const std::string& text, std::size_t offset)
         {
-            IntegerPrefix result;
-            result.begin = offset;
+            IntegerRadixMark result;
+            result.pos = offset;
             if (text.size() >= offset + 2 && text[offset] == '0')
             {
                 const char prefix = text[offset + 1];
                 if (prefix == 'x' || prefix == 'X')
                 {
                     result.base = 16;
-                    result.begin = offset + 2;
+                    result.pos = offset + 2;
                     result.found = true;
                 }
                 else if (prefix == 'b' || prefix == 'B')
                 {
                     result.base = 2;
-                    result.begin = offset + 2;
+                    result.pos = offset + 2;
                     result.found = true;
                 }
                 else if (prefix == 'o' || prefix == 'O')
                 {
                     result.base = 8;
-                    result.begin = offset + 2;
+                    result.pos = offset + 2;
                     result.found = true;
                 }
             }
             return result;
         }
-
-        /// @brief 进制后缀识别结果
-        struct IntegerSuffix
-        {
-            int base = 10;       ///< 识别到的进制
-            std::size_t end = 0; ///< 有效数字结束位置（不含）
-            bool found = false;  ///< 是否识别到后缀
-        };
 
         /// @brief 识别进制后缀
         /// @details 支持 h/H 十六进制、b/B 二进制、o/O 八进制
@@ -200,29 +193,29 @@ namespace Utils::String
         /// @param[in] offset 数字起始位置（已跳过正负号）
         /// @param[in] end    数字结束位置（不含）
         /// @return 后缀识别结果
-        IntegerSuffix DetectIntegerSuffix(const std::string& text, std::size_t offset, std::size_t end)
+        IntegerRadixMark DetectIntegerSuffix(const std::string& text, std::size_t offset, std::size_t end)
         {
-            IntegerSuffix result;
-            result.end = end;
+            IntegerRadixMark result;
+            result.pos = end;
             if (end > offset + 1)
             {
                 const char suffix = text[end - 1];
                 if (suffix == 'h' || suffix == 'H')
                 {
                     result.base = 16;
-                    result.end = end - 1;
+                    result.pos = end - 1;
                     result.found = true;
                 }
                 else if (suffix == 'b' || suffix == 'B')
                 {
                     result.base = 2;
-                    result.end = end - 1;
+                    result.pos = end - 1;
                     result.found = true;
                 }
                 else if (suffix == 'o' || suffix == 'O')
                 {
                     result.base = 8;
-                    result.end = end - 1;
+                    result.pos = end - 1;
                     result.found = true;
                 }
             }
@@ -254,19 +247,19 @@ namespace Utils::String
             result.begin = offset;
             result.end = text.size();
 
-            const IntegerPrefix prefix = DetectIntegerPrefix(text, offset);
+            const IntegerRadixMark prefix = DetectIntegerPrefix(text, offset);
             if (prefix.found)
             {
                 result.base = prefix.base;
-                result.begin = prefix.begin;
+                result.begin = prefix.pos;
             }
             else
             {
-                const IntegerSuffix suffix = DetectIntegerSuffix(text, offset, text.size());
+                const IntegerRadixMark suffix = DetectIntegerSuffix(text, offset, text.size());
                 if (suffix.found)
                 {
                     result.base = suffix.base;
-                    result.end = suffix.end;
+                    result.end = suffix.pos;
                 }
             }
 
