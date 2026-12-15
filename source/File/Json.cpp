@@ -84,40 +84,12 @@ namespace Utils::File::Json
         return impl_ ? impl_->type : JsonType::Null;
     }
 
-    /// @brief 是否为 null
-    bool JsonValue::isNull() const noexcept
+    /// @brief 是否为指定类型
+    /// @param[in] expected 目标类型
+    /// @return 类型一致返回 true
+    bool JsonValue::is(JsonType expected) const noexcept
     {
-        return type() == JsonType::Null;
-    }
-
-    /// @brief 是否为布尔值
-    bool JsonValue::isBool() const noexcept
-    {
-        return type() == JsonType::Bool;
-    }
-
-    /// @brief 是否为数字
-    bool JsonValue::isNumber() const noexcept
-    {
-        return type() == JsonType::Number;
-    }
-
-    /// @brief 是否为字符串
-    bool JsonValue::isString() const noexcept
-    {
-        return type() == JsonType::String;
-    }
-
-    /// @brief 是否为数组
-    bool JsonValue::isArray() const noexcept
-    {
-        return type() == JsonType::Array;
-    }
-
-    /// @brief 是否为对象
-    bool JsonValue::isObject() const noexcept
-    {
-        return type() == JsonType::Object;
+        return type() == expected;
     }
 
     /// @brief 读取布尔值；类型不匹配返回 false

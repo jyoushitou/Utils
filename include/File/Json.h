@@ -71,27 +71,13 @@ namespace Utils::File::Json
         /// @return 自身引用
         JsonValue& operator=(JsonValue&& other) noexcept;
 
-        /// @brief 当前类型
+        /// @brief 当前类型（类型查询统一入口）
         /// @return JsonType
         JsonType type() const noexcept;
-        /// @brief 是否为 null
-        /// @return 是 null 返回 true
-        bool isNull() const noexcept;
-        /// @brief 是否为布尔值
-        /// @return 是 bool 返回 true
-        bool isBool() const noexcept;
-        /// @brief 是否为数字
-        /// @return 是 number 返回 true
-        bool isNumber() const noexcept;
-        /// @brief 是否为字符串
-        /// @return 是 string 返回 true
-        bool isString() const noexcept;
-        /// @brief 是否为数组
-        /// @return 是 array 返回 true
-        bool isArray() const noexcept;
-        /// @brief 是否为对象
-        /// @return 是 object 返回 true
-        bool isObject() const noexcept;
+        /// @brief 是否为指定类型
+        /// @param[in] expected 目标类型
+        /// @return 类型一致返回 true
+        bool is(JsonType expected) const noexcept;
 
         /// @brief 读取布尔值
         /// @return 布尔值；类型不匹配返回 false
