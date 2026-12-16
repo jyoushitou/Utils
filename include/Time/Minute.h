@@ -7,7 +7,7 @@
 #pragma once
 
 #include "UtilsExport.h"
-#include "Time/Millisecond.h"
+#include "Time/Conn.h"
 
 namespace Utils::Time
 {

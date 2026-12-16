@@ -10,10 +10,19 @@
 #include <string>
 
 #include "UtilsExport.h"
-#include "Time/Millisecond.h"
 
 namespace Utils::Time
 {
+    /// @brief      时间取整方式
+    /// @details    用于年/月/日/时/分/秒/毫秒的取整：
+    ///             Truncate 截断不足一个单位的部分，Floor 向下取整，Ceil 向上取整（有更小单位值时进位）
+    enum class TimeRoundMode : unsigned int
+    {
+        Truncate = 0, ///< 截断不足一个单位的部分（向零取整）
+        Floor = 1,    ///< 向下取整（向负无穷方向）
+        Ceil = 2,     ///< 向上取整（向正无穷方向，有更小单位值时进位）
+    };
+
     /// @brief      获得当前时间
     /// @details    获得当前时间戳
     /// @return     当前 time_t

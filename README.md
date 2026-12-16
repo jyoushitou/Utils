@@ -66,7 +66,7 @@ Utils/
 │  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / StripBom / EqualsIgnoreCase / ParseIntStrict / DetectIntegerRadix / split
 │  ├─ Time/                    # 时间子模块
 │  │  ├─ TimeUtils.h           # 时间模块总入口
-│  │  ├─ Conn.h                # 时间基础接口：时间戳、时间差、完整时间/日期、本地时间转换
+│  │  ├─ Conn.h                # 时间基础接口：时间戳、时间差、完整时间/日期、本地时间转换、TimeRoundMode
 │  │  ├─ Year.h                # 年：getNowYear
 │  │  ├─ Month.h               # 月：getNowMonth
 │  │  ├─ Day.h                 # 日：getNowDayOfMonth
