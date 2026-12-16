@@ -89,6 +89,8 @@ Utils/
 │  ├─ ServiceID/               # 服务ID模块实现
 │  │  ├─ Id.cpp                # 编号枚举、名称转换、当前服务编号
 │  │  ├─ Config.cpp            # 服务配置读取与解析
+│  │  ├─ Apply.cpp             # 配置应用：键值、裸值、文本行、JSON
+│  │  ├─ Apply.h               # 配置应用逻辑（内部接口，不安装）
 │  │  ├─ Key.cpp               # 配置键名别名判断
 │  │  └─ Key.h                 # 配置键名别名判断（内部接口，不安装）
 │  ├─ StringUtils.cpp          # 字符串工具实现
