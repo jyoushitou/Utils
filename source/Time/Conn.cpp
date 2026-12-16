@@ -13,6 +13,9 @@
 #include <string>
 #include <utility>
 
+#include "Time/Day.h"
+#include "Time/Month.h"
+#include "Time/Year.h"
 #include "Utils.h"
 
 namespace Utils::Time
@@ -133,13 +136,7 @@ namespace Utils::Time
     /// @return     形如 `2026-12-12`
     std::string getNowDay()
     {
-        const std::tm local = GetLocal();
-
-        // tm_year 从 1900 年开始算，tm_mon 范围 0~11
-        const int year = local.tm_year + 1900;
-        const int month = local.tm_mon + 1;
-        const int day = local.tm_mday;
-
-        return std::to_string(year) + "-" + std::to_string(month) + "-" + std::to_string(day);
+        return std::to_string(getNowYear()) + "-" + std::to_string(getNowMonth()) + "-" +
+               std::to_string(getNowDayOfMonth());
     }
 } // namespace Utils::Time
