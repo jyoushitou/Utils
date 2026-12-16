@@ -34,6 +34,8 @@ namespace Utils::ServiceID
             std::mutex mtx;       ///< 保护下面各字段
             Id id = Id::Null;     ///< 配置里读到的编号
             std::string name;     ///< 配置里的服务名（空表示未显式配置）
+            std::string ip;       ///< 服务实例 IP
+            int port = 0;         ///< 服务实例端口
             std::string filePath; ///< 最近一次成功读取的文件路径
             std::string error;    ///< 最近一次失败原因
             bool loaded = false;  ///< 是否已有成功加载的配置
@@ -46,6 +48,10 @@ namespace Utils::ServiceID
             bool hasId = false;   ///< 是否显式解析到编号
             std::string name;     ///< 解析出的服务名
             bool hasName = false; ///< 是否显式解析到服务名
+            std::string ip;       ///< 解析出的 IP
+            bool hasIp = false;   ///< 是否显式解析到 IP
+            int port = 0;         ///< 解析出的端口
+            bool hasPort = false; ///< 是否显式解析到端口
             std::string error;    ///< 解析错误；为空表示尚未出错
         };
 
@@ -122,6 +128,23 @@ namespace Utils::ServiceID
             return normalized == "name" || normalized == "servicename" || normalized == "title";
         }
 
+        /// @brief 是否 ip 的别名
+        /// @param[in] normalized 已规范化的键名
+        /// @return 是 ip 的别名返回 true
+        bool IsIpKey(const std::string& normalized)
+        {
+            return normalized == "ip" || normalized == "host" || normalized == "hostname" ||
+                   normalized == "address" || normalized == "ipaddress";
+        }
+
+        /// @brief 是否 port 的别名
+        /// @param[in] normalized 已规范化的键名
+        /// @return 是 port 的别名返回 true
+        bool IsPortKey(const std::string& normalized)
+        {
+            return normalized == "port" || normalized == "serviceport" || normalized == "listenport";
+        }
+
         /// @brief 处理 key = value 配置项
         /// @param[in]     key   原始键名
         /// @param[in]     value 已去注释/引号的值
@@ -156,6 +179,27 @@ namespace Utils::ServiceID
                         state.hasId = true;
                     }
                 }
+                return true;
+            }
+
+            if (IsIpKey(normalized))
+            {
+                state.ip = value;
+                state.hasIp = true;
+                return true;
+            }
+
+            if (IsPortKey(normalized))
+            {
+                long parsed = 0;
+                if (Utils::String::ParseIntStrict(value, parsed) != ReturnCode::Success ||
+                    parsed <= 0 || parsed > 65535)
+                {
+                    state.error = "服务端口不是合法端口（1-65535）: " + value;
+                    return false;
+                }
+                state.port = static_cast<int>(parsed);
+                state.hasPort = true;
                 return true;
             }
 
@@ -236,6 +280,7 @@ namespace Utils::ServiceID
         /// @return true 成功；false 失败（state.error 已设置）
         bool FinalizeParseState(ServiceParseState& state)
         {
+            // 未显式给编号时，先按基础名称反查内置编号
             if (state.error.empty() && !state.hasId)
             {
                 Id byName = Id::Null;
@@ -244,30 +289,33 @@ namespace Utils::ServiceID
                     state.id = byName;
                     state.hasId = true;
                 }
-                else if (state.hasName)
-                {
-                    state.id = AllocateAutoServiceID(state.name);
-                    state.hasId = true;
-                }
-                else
+                else if (!state.hasName)
                 {
                     state.error = "缺少服务编号（写 id = 11，或直接写一行数字）";
                 }
             }
-            if (state.error.empty() && static_cast<int>(state.id) < 0)
+            if (state.error.empty() && state.hasId && static_cast<int>(state.id) < 0)
             {
                 state.error = "服务编号不能为负数";
             }
-            if (state.error.empty() && state.id == Id::Null)
+            if (state.error.empty() && state.hasId && state.id == Id::Null)
             {
                 state.error = "服务编号不能为 Null（id = 0 无效）";
+            }
+            if (state.error.empty() && (state.hasIp != state.hasPort))
+            {
+                state.error = "ip 和 port 需要同时配置";
+            }
+            if (state.error.empty() && state.hasIp && state.ip.empty())
+            {
+                state.error = "ip 不能为空";
             }
             if (!state.error.empty())
             {
                 return false;
             }
 
-            // 配置里没写名字时回退到内置枚举名；未知编号留空，展示时再兜底成 ID:<编号>
+            // 配置里没写名字时回退到内置枚举名；未知编号用 UnknownServiceName
             if (state.name.empty())
             {
                 state.name.assign(ServiceName(state.id));
@@ -276,7 +324,35 @@ namespace Utils::ServiceID
                     state.name = kUnknownServiceName;
                 }
             }
+
+            // 配置了 ip/port 时拼接实例名：基础名@ip:port
+            if (state.hasIp && state.hasPort)
+            {
+                state.name += "@" + state.ip + ":" + std::to_string(state.port);
+            }
+
+            // 仍未分配编号（自定义名称，可能带实例后缀）→ 自动分配
+            if (!state.hasId)
+            {
+                state.id = AllocateAutoServiceID(state.name);
+                state.hasId = true;
+            }
             return true;
+        }
+
+        /// @brief 是否内置固定编号
+        /// @param[in] id 服务编号
+        /// @return 在 kAllServiceIDs 中返回 true
+        bool IsBuiltinServiceID(Id id)
+        {
+            for (const Id candidate : kAllServiceIDs)
+            {
+                if (candidate == id)
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// @brief 将解析结果写回全局状态
@@ -292,6 +368,7 @@ namespace Utils::ServiceID
                 return false;
             }
 
+            if (!IsBuiltinServiceID(state.id))
             {
                 std::lock_guard<std::mutex> lock(g_autoIdMutex);
                 const auto it = g_usedServiceIDs.find(state.id);
@@ -307,6 +384,8 @@ namespace Utils::ServiceID
 
             config.id = state.id;
             config.name = state.name;
+            config.ip = state.ip;
+            config.port = state.port;
             config.fromFile = true;
             config.error.clear();
 
@@ -317,6 +396,8 @@ namespace Utils::ServiceID
             std::lock_guard<std::mutex> lock(serviceState.mtx);
             serviceState.id = state.id;
             serviceState.name = state.name;
+            serviceState.ip = state.ip;
+            serviceState.port = state.port;
             serviceState.filePath = path;
             serviceState.error.clear();
             serviceState.loaded = true;
@@ -394,6 +475,48 @@ namespace Utils::ServiceID
                             state.hasId = true;
                         }
                     }
+                }
+                else if (IsIpKey(normalized))
+                {
+                    if (!item.second.is(JsonType::String))
+                    {
+                        state.error = "服务 IP 必须是字符串: " + item.first;
+                        return false;
+                    }
+                    state.ip = item.second.as<std::string>();
+                    state.hasIp = true;
+                }
+                else if (IsPortKey(normalized))
+                {
+                    long parsed = 0;
+                    if (item.second.is(JsonType::Number))
+                    {
+                        const double number = item.second.as<double>();
+                        if (!std::isfinite(number) || std::floor(number) != number ||
+                            number < 1 || number > 65535)
+                        {
+                            state.error = "服务端口不是合法端口（1-65535）: " + item.first;
+                            return false;
+                        }
+                        parsed = static_cast<long>(number);
+                    }
+                    else if (item.second.is(JsonType::String))
+                    {
+                        if (Utils::String::ParseIntStrict(item.second.as<std::string>(), parsed) !=
+                                ReturnCode::Success ||
+                            parsed < 1 || parsed > 65535)
+                        {
+                            state.error = "服务端口不是合法端口（1-65535）: " + item.first;
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        state.error = "服务端口类型非法: " + item.first;
+                        return false;
+                    }
+                    state.port = static_cast<int>(parsed);
+                    state.hasPort = true;
                 }
                 else
                 {
@@ -639,6 +762,8 @@ namespace Utils::ServiceID
         // 对快照上锁，然后赋值避免重复
         std::lock_guard<std::mutex> lock(state.mtx);
         config.name = state.name;
+        config.ip = state.ip;
+        config.port = state.port;
         config.filePath = state.filePath;
         config.fromFile = state.loaded;
         config.error = state.error;

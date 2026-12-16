@@ -106,8 +106,10 @@ namespace Utils::ServiceID
     /// @details    记录编号从哪个文件读来、当时配置了什么，便于日志输出与排查
     struct ServiceConfig
     {
-        Id id = Id::Null; ///< 当前生效的服务编号
-        std::string name;               ///< 配置里的服务名；为空表示未显式配置
+        Id id = Id::Null;               ///< 当前生效的服务编号
+        std::string name;               ///< 服务名；配置了 ip+port 时为“基础名@ip:port”
+        std::string ip;                 ///< 服务实例 IP；未配置时为空
+        int port = 0;                   ///< 服务实例端口；未配置时为 0
         std::string filePath;           ///< 实际读取到的配置文件路径；为空表示未读到
         bool fromFile = false;          ///< 当前生效的编号是否来自配置文件（成功加载过就为 true）
         std::string error;              ///< 失败原因；成功时为空
@@ -117,6 +119,8 @@ namespace Utils::ServiceID
     /// @details    支持文本键值格式与 JSON 对象格式；读取 id / name 两项并写入全局 serviceID，
     ///             实现「编号不写死」；只写 name 且不是内置服务名时，会从内置最大值之后
     ///             自动分配编号（进程内，同名复用）
+    /// @note       配置 ip / port 后，服务名会拼接为“基础名@ip:port”；同一内置服务的
+    ///             多个实例共享内置枚举编号，用实例名区分
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
     /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail；
     ///             失败时保持原有编号不变
