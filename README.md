@@ -49,14 +49,15 @@ Utils/
 │  │  └─ Input/
 │  │     ├─ Line.h             # readAllLines / readLine / isCommentLine
 │  │     └─ Cursor.h           # readLines（游标）
-│  ├─ LogLevel.h               # 日志级别枚举（Utils::LogLevel）
-│  ├─ Out.h                    # 输出模块总入口（包含下面四组）
+│  ├─ Out.h                    # 输出模块总入口（包含下面几组）
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
 │  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
-│  │  ├─ Field.h               # 日志字段开关：LogField / setLogFields
-│  │  ├─ Log.h                 # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
-│  │  └─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
+│  │  ├─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
+│  │  └─ Log/                  # 日志文件与字段开关
+│  │     ├─ LogLevel.h         # 日志级别枚举（Utils::LogLevel）
+│  │     ├─ Field.h            # 日志字段开关：LogField / setLogFields
+│  │     └─ Log.h              # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
 │  ├─ ServiceID.h              # 服务ID总入口：聚合 ServiceID/Id.h 与 ServiceID/Config.h
 │  ├─ ServiceID/               # 服务ID子模块
 │  │  ├─ Id.h                  # 编号枚举、名称转换、当前服务编号
@@ -84,10 +85,11 @@ Utils/
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
 │  │  ├─ Debug.cpp             # 调试输出
-│  │  ├─ Field.cpp             # 日志字段开关实现
-│  │  ├─ Log.cpp               # 日志文件输出实现
-│  │  └─ Release.cpp           # 普通输出
-│  │  └─ OutInternal.h         # 输出模块内部接口（不安装）
+│  │  ├─ Release.cpp           # 普通输出
+│  │  ├─ OutInternal.h         # 输出模块内部接口（不安装）
+│  │  └─ Log/                  # 日志文件与字段开关实现
+│  │     ├─ Field.cpp          # 日志字段开关实现
+│  │     └─ Log.cpp            # 日志文件输出实现
 │  ├─ ServiceID/               # 服务ID模块实现
 │  │  ├─ Id.cpp                # 编号枚举、名称转换、当前服务编号
 │  │  ├─ Config.cpp            # 服务配置读取与解析
@@ -189,7 +191,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -343,7 +345,7 @@ cmake --build build --config Release
 | 端口名       | `jyoushitou-utils`                                                                                                                                                                                   |
 | CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`                                                                                                                                                     |
 | 链接目标     | `jyoushitou::Utils`                                                                                                                                                                                  |
-| 头文件       | `#include "Utils.h"`（自动带出 `Exit.h`、`File.h`（含 Conn/Out/Find/Stream/Input）、`LogLevel.h`、`Out.h`（含 Conn/Debug/Release）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`UtilsExport.h`） |
+| 头文件       | `#include "Utils.h"`（自动带出 `Exit.h`、`File.h`（含 Conn/Out/Find/Stream/Input）、`Out.h`（含 Conn/Debug/Log/Release）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`UtilsExport.h`） |
 | 端口位置     | `ports/jyoushitou-utils/`                                                                                                                                                                            |
 | 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                                                                                                                                                             |
 | 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）                                                                                                                                                 |
@@ -555,7 +557,7 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input/Json）、LogLevel.h、Out.h（含 Conn/Debug/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
+#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input/Json）、Out.h（含 Conn/Debug/Log/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
 
 int main()
 {
@@ -604,7 +606,7 @@ int main()
 }
 ```
 
-> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`LogLevel.h`、`Out.h`（含 `Out/` 子目录）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
+> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`Out.h`（含 `Out/` 子目录）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
 
 - 完整示例见 examples/demo.cpp
 
@@ -631,7 +633,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -652,11 +654,14 @@ myapp/
 │  │  ├─ Conn.h
 │  │  ├─ Out.h
 │  │  └─ Input.h
-│  ├─ LogLevel.h
 │  ├─ Out.h
 │  ├─ Out/
 │  │  ├─ Conn.h
 │  │  ├─ Debug.h
+│  │  ├─ Log/
+│  │  │  ├─ Field.h
+│  │  │  ├─ Log.h
+│  │  │  └─ LogLevel.h
 │  │  └─ Release.h
 │  ├─ ServiceID.h
 │  ├─ ServiceID/

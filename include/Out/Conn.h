@@ -6,8 +6,8 @@
 
 #pragma once
 
-#include "LogLevel.h"
-#include "Out/Field.h"
+#include "Out/Log/LogLevel.h"
+#include "Out/Log/Field.h"
 #include "ReturnCode.h"
 #include "UtilsExport.h"
 

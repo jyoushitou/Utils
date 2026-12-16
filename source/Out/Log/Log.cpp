@@ -1,4 +1,4 @@
-﻿/// @file        Out/Log.cpp
+﻿/// @file        Out/Log/Log.cpp
 /// @brief       日志文件输出
 /// @author      jyoushitou
 /// @date        2026-12-13
@@ -6,8 +6,8 @@
 
 #include <string>
 
-#include "../File/Detail.h"
-#include "Out/Log.h"
+#include "../../File/Detail.h"
+#include "Out/Log/Log.h"
 
 namespace Utils::Out::Log
 {
