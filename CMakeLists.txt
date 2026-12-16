@@ -95,6 +95,7 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out.h # 输出模块总入口（Conn / Debug / Log / Release）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Conn.h # 控制台连接与日志级别/开关/落盘
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug.h # 调试输出
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Field.h # 日志字段开关：LogField / setLogFields
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Log.h # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Release.h # 普通输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID总入口（聚合 Id / Config）
@@ -122,6 +123,7 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.h # 文件模块内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Conn.cpp # 控制台连接与日志级别/开关/落盘实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Field.cpp # 日志字段开关实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log.cpp # 日志文件输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/OutInternal.h # 输出模块内部接口（不安装）

@@ -12,5 +12,6 @@
 //   Release —— 普通输出（Info/Warn/Error/Net）
 #include "Out/Conn.h"
 #include "Out/Debug.h"
+#include "Out/Field.h"
 #include "Out/Log.h"
 #include "Out/Release.h"

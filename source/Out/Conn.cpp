@@ -28,6 +28,7 @@
 #include "File/Out.h"
 #include "Out/Log.h"
 #include "Out/Conn.h"
+#include "Out/Field.h"
 #include "OutInternal.h"
 #include "ServiceID.h"
 #include "TimeUtils.h"
@@ -145,8 +146,37 @@ namespace Utils::Out::Conn
         /// @brief 组装一行完整日志
         std::string BuildLogLine(LogLevel level, const std::string& msg)
         {
-            return "[" + FormatTimestamp() + "][" + ServiceID::serviceName() + "][" + LevelTag(level) +
-                   "][tid:" + std::to_string(CurrentThreadId()) + "] " + msg;
+            const unsigned int fields = static_cast<unsigned int>(logFields());
+            const auto enabled = [fields](LogField field) {
+                return (fields & static_cast<unsigned int>(field)) != 0;
+            };
+
+            std::string line;
+            if (enabled(LogField::Time))
+            {
+                line += "[" + FormatTimestamp() + "]";
+            }
+            if (enabled(LogField::Service))
+            {
+                line += "[" + ServiceID::serviceName() + "]";
+            }
+            if (enabled(LogField::Level))
+            {
+                line += std::string("[") + LevelTag(level) + "]";
+            }
+            if (enabled(LogField::Thread))
+            {
+                line += "[tid:" + std::to_string(CurrentThreadId()) + "]";
+            }
+            if (enabled(LogField::Message))
+            {
+                if (!line.empty())
+                {
+                    line.push_back(' ');
+                }
+                line += msg;
+            }
+            return line;
         }
 
         /// @brief 把整行写到控制台（调用方持锁，保证多线程不交错）
@@ -217,6 +247,7 @@ namespace Utils::Out::Conn
     {
         return static_cast<LogLevel>(LogLevelRef().load(std::memory_order_relaxed));
     }
+
 
     /// @brief      开关控制台输出
     void setConsoleEnabled(bool enabled)

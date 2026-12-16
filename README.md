@@ -54,6 +54,7 @@ Utils/
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
 │  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
+│  │  ├─ Field.h               # 日志字段开关：LogField / setLogFields
 │  │  ├─ Log.h                 # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
 │  │  └─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
 │  ├─ ServiceID.h              # 服务ID总入口：聚合 ServiceID/Id.h 与 ServiceID/Config.h
@@ -83,6 +84,7 @@ Utils/
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
 │  │  ├─ Debug.cpp             # 调试输出
+│  │  ├─ Field.cpp             # 日志字段开关实现
 │  │  ├─ Log.cpp               # 日志文件输出实现
 │  │  └─ Release.cpp           # 普通输出
 │  │  └─ OutInternal.h         # 输出模块内部接口（不安装）
@@ -470,6 +472,28 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 ```
 
 `Utils::Out::Log::outLog(msg)` 仍是「原样追加一行」（不加时间戳/前缀），需要带格式的日志用 `Out::Release::out*`。
+
+### 日志字段开关
+
+默认打印全部字段（`LogField::All`），上层项目可按需隐藏或恢复：
+
+```cpp
+using Utils::Out::Conn::LogField;
+
+Utils::Out::Conn::setLogFieldEnabled(LogField::Time, false);   // 隐藏时间
+Utils::Out::Conn::setLogFieldEnabled(LogField::Thread, false); // 隐藏线程号
+
+Utils::Out::Conn::setLogFields(LogField::Service | LogField::Level | LogField::Message);
+Utils::Out::Conn::setLogFields(LogField::All);                 // 恢复默认
+
+if (Utils::Out::Conn::logFieldEnabled(LogField::Time))
+{
+    // 当前时间字段是否开启
+}
+```
+
+可用字段：`Time`、`Service`、`Level`、`Thread`、`Message`，以及组合 `All` / `None`。
+`Message` 关闭时只输出前缀；`None` 时输出空行。字段开关是原子的，可在运行期间随时调整。
 
 ### 并发与性能设计
 

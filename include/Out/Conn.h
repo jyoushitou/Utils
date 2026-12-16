@@ -7,6 +7,7 @@
 #pragma once
 
 #include "LogLevel.h"
+#include "Out/Field.h"
 #include "ReturnCode.h"
 #include "UtilsExport.h"
 
@@ -18,6 +19,7 @@ namespace Utils::Out::Conn
     Utils_API void setLogLevel(LogLevel level = Utils::LogLevel::Debug);
 
     /// @brief      获取当前日志级别
+    /// @return     当前日志级别
     Utils_API LogLevel logLevel();
 
     /// @brief      开关控制台输出
