@@ -128,6 +128,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库主实现：I/O、时间、日志、优雅退出
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Id.cpp # 服务ID实现：名称转换与按名反查
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Config.cpp # 服务配置读取与解析实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Key.cpp # 服务配置键名别名判断实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Key.h # 服务配置键名别名判断（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/TimeUtils.cpp # 时间处理实现
 ) # 源文件列表结束

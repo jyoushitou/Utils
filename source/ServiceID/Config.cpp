@@ -21,6 +21,7 @@
 #include "ServiceID/Config.h"
 #include "ServiceID/Id.h"
 
+#include "Key.h"
 #include "StringUtils.h"
 
 namespace Utils::ServiceID
@@ -110,40 +111,6 @@ namespace Utils::ServiceID
             static ServiceState state;
 
             return state;
-        }
-
-        /// @brief 是否 id 的别名
-        /// @param[in] normalized 已规范化的键名
-        /// @return 是 id 的别名返回 true
-        bool IsIdKey(const std::string& normalized)
-        {
-            return normalized == "id" || normalized == "serviceid" || normalized == "servicenumber" ||
-                   normalized == "number" || normalized == "num" || normalized == "code" || normalized == "servicecode";
-        }
-
-        /// @brief 是否 name 的别名
-        /// @param[in] normalized 已规范化的键名
-        /// @return 是 name 的别名返回 true
-        bool IsNameKey(const std::string& normalized)
-        {
-            return normalized == "name" || normalized == "servicename" || normalized == "title";
-        }
-
-        /// @brief 是否 ip 的别名
-        /// @param[in] normalized 已规范化的键名
-        /// @return 是 ip 的别名返回 true
-        bool IsIpKey(const std::string& normalized)
-        {
-            return normalized == "ip" || normalized == "host" || normalized == "hostname" ||
-                   normalized == "address" || normalized == "ipaddress";
-        }
-
-        /// @brief 是否 port 的别名
-        /// @param[in] normalized 已规范化的键名
-        /// @return 是 port 的别名返回 true
-        bool IsPortKey(const std::string& normalized)
-        {
-            return normalized == "port" || normalized == "serviceport" || normalized == "listenport";
         }
 
         /// @brief 处理 key = value 配置项

@@ -56,7 +56,10 @@ Utils/
 │  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
 │  │  ├─ Log.h                 # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
 │  │  └─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
-│  ├─ ServiceID.h              # Utils::ServiceID 命名空间：枚举、名称转换、service.txt 读取
+│  ├─ ServiceID.h              # 服务ID总入口：聚合 ServiceID/Id.h 与 ServiceID/Config.h
+│  ├─ ServiceID/               # 服务ID子模块
+│  │  ├─ Id.h                  # 编号枚举、名称转换、当前服务编号
+│  │  └─ Config.h              # 服务配置结构与 service.txt/JSON 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
 │  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / StripBom / EqualsIgnoreCase / ParseIntStrict / DetectIntegerRadix / split
 │  ├─ TimeUtils.h              # 时间工具：nowTime / computeTime / getNowtime / getNowDay
@@ -83,7 +86,11 @@ Utils/
 │  │  ├─ Log.cpp               # 日志文件输出实现
 │  │  └─ Release.cpp           # 普通输出
 │  │  └─ OutInternal.h         # 输出模块内部接口（不安装）
-│  ├─ ServiceID.cpp            # 服务ID模块实现
+│  ├─ ServiceID/               # 服务ID模块实现
+│  │  ├─ Id.cpp                # 编号枚举、名称转换、当前服务编号
+│  │  ├─ Config.cpp            # 服务配置读取与解析
+│  │  ├─ Key.cpp               # 配置键名别名判断
+│  │  └─ Key.h                 # 配置键名别名判断（内部接口，不安装）
 │  ├─ StringUtils.cpp          # 字符串工具实现
 │  ├─ TimeUtils.cpp            # 时间工具实现
 │  └─ Utils.cpp                # 初始化、构建模式查询
@@ -175,7 +182,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -595,7 +602,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -623,6 +630,9 @@ myapp/
 │  │  ├─ Debug.h
 │  │  └─ Release.h
 │  ├─ ServiceID.h
+│  ├─ ServiceID/
+│  │  ├─ Id.h
+│  │  └─ Config.h
 │  ├─ ReturnCode.h
 │  ├─ StringUtils.h
 │  ├─ TimeUtils.h

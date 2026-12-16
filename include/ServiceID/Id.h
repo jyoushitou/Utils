@@ -68,7 +68,7 @@ namespace Utils::ServiceID
     /// @param[in]  id 服务ID
     /// @return     服务名称，无效/未知ID返回空
     /// @warning    新增枚举值后必须在此补充 case
-    /// @note       实现单独放在 ServiceID.cpp 中并导出，故不能声明为 constexpr
+    /// @note       实现单独放在 ServiceID/Id.cpp 中并导出，故不能声明为 constexpr
     Utils_API std::string_view ServiceName(Id id) noexcept;
 
     /// @brief      按名称反查服务ID
