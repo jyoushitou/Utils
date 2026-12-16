@@ -373,7 +373,11 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 - `Id::Null = 0` 表示无效/未指定，不能写进配置；`Id::Test = 17` 是测试服务器实例编号
 - 只写 `name` 且不是内置服务名时，会自动从内置最大值之后（`Test = 17` → `18`）分配编号；
   自动编号会跳过已占用的编号；同一进程内同名复用，跨进程唯一性仍需显式写 `id`
-- 显式 `id` 已被其他服务名占用时返回 `ConfigLoadFail`
+- 可选 `ip` / `port`：同时配置后服务名拼接为 `基础名@ip:port`（如 `User@192.168.1.10:8080`）；
+  只配置其中一个会返回 `ConfigLoadFail`；端口范围 1-65535
+- `ip` 别名：`ip`、`host`、`hostname`、`address`、`ipaddress`；`port` 别名：`port`、`serviceport`、`listenport`
+- 同一内置服务可配置多个实例，共享内置枚举编号（如 `User` 都是 11），用实例名中的 `ip:port` 区分
+- 非内置的显式 `id` 已被其他服务名占用时返回 `ConfigLoadFail`
 - 配置里没有可识别的服务名时，`ServiceConfig::name` 使用 `UnknownServiceName`；
   裸值（无 key）无法识别时使用 `UnknownServiceName1`、`UnknownServiceName2`……依次递增
 
@@ -387,6 +391,7 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 ```
 
 - JSON 根节点必须是对象；`id` 可为数字或数字字符串，`name` 必须是字符串
+- JSON 同样支持 `ip`、`port` 字段（`port` 可为数字或数字字符串）
 - 键名别名与文本格式一致；出现未知键会解析失败
 - 支持 UTF-8 BOM；JSON 语法错误返回 `ConfigLoadFail`
 
