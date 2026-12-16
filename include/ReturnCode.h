@@ -33,7 +33,10 @@ namespace Utils
         NotFile = 59,          ///< 路径存在但不是普通文件（如目录）
         ParseFail = 60,        ///< 文本解析失败（如 JSON 语法错误）
         Timeout = 61,          ///< 请求超时
-        Busy = 62              ///< 服务繁忙、限流
+        Busy = 62,             ///< 服务繁忙、限流
+        TimeParseFail = 63,    ///< 时间字符串解析失败
+        TimeUnitInvalid = 64,  ///< 时间单位非法
+        TimeOverflow = 65      ///< 时间计算或单位换算溢出
     };
 
 } // namespace Utils

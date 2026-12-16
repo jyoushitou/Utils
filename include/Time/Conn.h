@@ -28,12 +28,6 @@ namespace Utils::Time
     /// @return     当前 time_t
     Utils_API time_t nowTime();
 
-    /// @brief      计算时间差
-    /// @details    计算时间戳到当前的时间差
-    /// @param[in]  oldtime 之前的时间戳
-    /// @return     当前时间与 oldtime 的差值（秒）
-    Utils_API time_t computeTime(const time_t& oldtime);
-
     /// @brief      获取当前时间
     /// @details    返回当前时刻的格式化字符串
     /// @return     形如 `2026-12-12 10:30:00`

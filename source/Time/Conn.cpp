@@ -86,19 +86,6 @@ namespace Utils::Time
         return GetLocalNow().second;
     }
 
-    /// @brief      计算时间差
-    /// @param[in]  oldtime 之前的时间戳
-    /// @return     当前时间与 oldtime 的差值（秒）
-    time_t computeTime(const time_t& oldtime)
-    {
-        if (oldtime < 0)
-        {
-            Utils::Out::Release::outMsg("传入时间错误");
-        }
-
-        return nowTime() - oldtime;
-    }
-
     /// @brief      获取当前时间
     /// @return     形如 `2026-12-12 10:30:00`
     std::string getNowtime()

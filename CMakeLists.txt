@@ -105,6 +105,8 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/StringUtils.h # 字符串处理：trim / normalize / unquote / 分词
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/TimeUtils.h # 时间模块总入口
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Conn.h # 时间基础接口
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/ComputeTime.h # 时间差计算：time_t / 时间字符串
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Convert.h # 时间单位换算：毫秒/秒/分/时/天/周
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Year.h # 年
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Month.h # 月
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Day.h # 日
@@ -147,6 +149,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Key.h # 服务配置键名别名判断（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Conn.cpp # 时间基础接口实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/ComputeTime.cpp # 时间差计算实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Convert.cpp # 时间单位换算实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Detail.h # 时间模块内部工具（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Year.cpp # 年
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Month.cpp # 月

@@ -7,7 +7,9 @@
 #pragma once
 
 // 时间模块总入口：基础接口 + 年/月/日/时/分/秒/毫秒
-//   Conn        —— 时间戳、时间差、完整时间/日期字符串、本地时间转换
+//   Conn        —— 时间戳、完整时间/日期字符串、本地时间转换
+//   ComputeTime —— 时间差计算（时间戳/时间字符串）
+//   Convert     —— 时间单位换算
 //   Year        —— 年
 //   Month       —— 月
 //   Day         —— 日
@@ -16,6 +18,8 @@
 //   Second      —— 秒
 //   Millisecond —— 毫秒
 #include "Time/Conn.h"
+#include "Time/ComputeTime.h"
+#include "Time/Convert.h"
 #include "Time/Year.h"
 #include "Time/Month.h"
 #include "Time/Day.h"
