@@ -18,11 +18,11 @@
 #  内置编号：0=Test 1=RPCGateway 2=SQL 3=Registry 4=ConfigCenter
 #            5=MonitorService 6=SecurityService 7=CertService 8=TracingService
 #            9=ServiceConsole 10=AdminConsole 11=User 12=Article 13=Blog
-#            14=Image 15=Video 16=Search
+#            14=Image 15=Video 16=Search 17=Test
 # =============================================================================
 
-# 当前服务编号（0 = Test，开发期默认值；正式部署改成自己的编号）
-id = 0
+# 当前服务编号（17 = Test，开发期默认值；正式部署改成自己的编号）
+id = 17
 
 # 当前服务名称（日志里 [名称] 显示的就是它；不写则回退到内置枚举名）
 name = Test
