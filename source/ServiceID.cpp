@@ -58,6 +58,19 @@ namespace Utils::ServiceID
         /// @brief 下一个待分配的编号
         int g_nextAutoServiceID = kFirstAutoServiceID;
 
+        /// @brief 保护未知裸值名称计数器
+        std::mutex g_unknownNameMutex;
+        /// @brief 下一个未知裸值名称序号
+        int g_unknownNameCounter = 0;
+
+        /// @brief 为未知裸值生成可读的服务名
+        /// @return UnknownServiceName1、UnknownServiceName2……
+        std::string NextUnknownServiceName()
+        {
+            std::lock_guard<std::mutex> lock(g_unknownNameMutex);
+            return std::string(kUnknownServiceName) + std::to_string(++g_unknownNameCounter);
+        }
+
         /// @brief 为未匹配到内置枚举的服务名分配编号
         /// @param[in] name 服务名
         /// @return 已分配或新分配的编号；同一名称重复调用返回同一编号
@@ -160,8 +173,12 @@ namespace Utils::ServiceID
             {
                 state.id = byName;
                 state.hasId = true;
+                state.name = value;
             }
-            state.name = value;
+            else
+            {
+                state.name = NextUnknownServiceName();
+            }
             state.hasName = true;
         }
 
@@ -246,6 +263,10 @@ namespace Utils::ServiceID
             if (state.name.empty())
             {
                 state.name.assign(ServiceName(state.id));
+                if (state.name.empty())
+                {
+                    state.name = kUnknownServiceName;
+                }
             }
             return true;
         }

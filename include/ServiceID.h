@@ -98,6 +98,10 @@ namespace Utils::ServiceID
     /// @note       编号写在文件里，换部署环境只需改文件，不用重新编译
     inline constexpr const char* kServiceConfigFile = "service.txt";
 
+    /// @brief      未知服务名默认值
+    /// @details    配置里没有可识别的服务名时使用
+    inline constexpr const char* kUnknownServiceName = "UnknownServiceName";
+
     /// @brief      服务配置快照
     /// @details    记录编号从哪个文件读来、当时配置了什么，便于日志输出与排查
     struct ServiceConfig

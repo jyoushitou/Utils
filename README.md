@@ -373,6 +373,8 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 - `Id::Null = 0` 表示无效/未指定，不能写进配置；`Id::Test = 17` 是测试服务器实例编号
 - 只写 `name` 且不是内置服务名时，会自动从内置最大值之后（`Test = 17` → `18`）分配编号；
   同一进程内同名复用，跨进程唯一性仍需显式写 `id`
+- 配置里没有可识别的服务名时，`ServiceConfig::name` 使用 `UnknownServiceName`；
+  裸值（无 key）无法识别时使用 `UnknownServiceName1`、`UnknownServiceName2`……依次递增
 
 也支持 JSON 对象格式（可用于 `service.txt`，也可以显式指定 `.json` 文件）：
 
