@@ -21,6 +21,8 @@
 #include "ServiceID/Config.h"
 #include "ServiceID/Id.h"
 #include "Apply.h"
+#include "ConfigInternal.h"
+#include "Load.h"
 
 #include "Key.h"
 #include "StringUtils.h"
@@ -87,6 +89,23 @@ namespace Utils::ServiceID
             return state;
         }
 
+        /// @brief 是否内置固定编号
+        /// @param[in] id 服务编号
+        /// @return 在 kAllServiceIDs 中返回 true
+        bool IsBuiltinServiceID(Id id)
+        {
+            for (const Id candidate : kAllServiceIDs)
+            {
+                if (candidate == id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+    } // namespace
+
         /// @brief 校验并补全解析结果
         /// @param[in,out] state 解析中间状态
         /// @return true 成功；false 失败（state.error 已设置）
@@ -152,21 +171,6 @@ namespace Utils::ServiceID
             return true;
         }
 
-        /// @brief 是否内置固定编号
-        /// @param[in] id 服务编号
-        /// @return 在 kAllServiceIDs 中返回 true
-        bool IsBuiltinServiceID(Id id)
-        {
-            for (const Id candidate : kAllServiceIDs)
-            {
-                if (candidate == id)
-                {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         /// @brief 将解析结果写回全局状态
         /// @param[in]  path  配置文件路径
         /// @param[in]  state 解析中间状态（会被补全）
@@ -216,106 +220,6 @@ namespace Utils::ServiceID
             return true;
         }
 
-        /// @brief 读取并解析 JSON 配置文件
-        /// @param[in]  path   配置文件路径
-        /// @param[out] config 解析结果（含失败原因）
-        /// @return 解析成功返回 true；失败返回 false
-        bool LoadJsonServiceFile(const std::string& path, ServiceConfig& config)
-        {
-            Utils::File::Json::JsonValue root;
-            std::string error;
-            const ReturnCode parseResult = Utils::File::Json::parseFile(path, root, &error);
-            if (parseResult != ReturnCode::Success)
-            {
-                config.error = "JSON 解析失败: " + path;
-                if (!error.empty())
-                {
-                    config.error += "（" + error + "）";
-                }
-                return false;
-            }
-
-            ServiceParseState state;
-            if (!ApplyJsonServiceConfig(root, state))
-            {
-                config.error = state.error;
-                return false;
-            }
-            return CommitServiceConfig(path, state, config);
-        }
-
-        /// @brief 读取并解析配置文件
-        /// @param[in]  path   配置文件路径
-        /// @param[out] config 解析结果（含失败原因）
-        /// @return 解析成功返回 true；此时全局 serviceID 已被更新
-        /// @note 支持格式：
-        ///       - 文本：`id = 11`、`id: 11`、裸数字 `11`、裸名字 `User`、`name = User`、
-        ///         UTF-8 BOM、CRLF、`#`/`;`/`//` 注释、行尾 ` # 注释`
-        ///       - JSON 对象：`{"id": 11, "name": "User"}`（根节点必须是对象）
-        bool LoadServiceFile(const std::string& path, ServiceConfig& config)
-        {
-            config = ServiceConfig{};
-            config.filePath = path;
-
-            Utils::File::Stream::LineCursor cursor;
-            const ReturnCode openResult = cursor.open(path);
-            if (openResult != ReturnCode::Success)
-            {
-                config.error =
-                    "无法打开文件: " + path + "（ReturnCode=" + std::to_string(static_cast<int>(openResult)) + "）";
-                return false;
-            }
-
-            ServiceParseState state;
-            bool firstLine = true;
-            bool sawContent = false;
-            std::string line;
-            ReturnCode readResult = cursor.nextLine(line);
-            while (readResult == ReturnCode::Success)
-            {
-                if (firstLine)
-                {
-                    firstLine = false;
-                    Utils::String::StripBom(line);
-                }
-
-                const std::string trimmed = Utils::String::TrimCopy(line);
-                if (!sawContent)
-                {
-                    if (trimmed.empty() || Utils::File::Input::isCommentLine(trimmed))
-                    {
-                        if (!ParseConfigLine(line, state))
-                        {
-                            break;
-                        }
-                        readResult = cursor.nextLine(line);
-                        continue;
-                    }
-                    if (trimmed[0] == '{' || trimmed[0] == '[')
-                    {
-                        cursor.close();
-                        return LoadJsonServiceFile(path, config);
-                    }
-                    sawContent = true;
-                }
-
-                if (!ParseConfigLine(line, state))
-                {
-                    break;
-                }
-                readResult = cursor.nextLine(line);
-            }
-
-            if (readResult != ReturnCode::Success && readResult != ReturnCode::EndOfFile)
-            {
-                config.error =
-                    "读取文件失败: " + path + "（ReturnCode=" + std::to_string(static_cast<int>(readResult)) + "）";
-                return false;
-            }
-
-            return CommitServiceConfig(path, state, config);
-        }
-    } // namespace
     /// @brief      从配置文件读取服务编号
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
     /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail

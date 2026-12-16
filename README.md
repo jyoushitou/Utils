@@ -91,6 +91,9 @@ Utils/
 │  │  ├─ Config.cpp            # 服务配置读取与解析
 │  │  ├─ Apply.cpp             # 配置应用：键值、裸值、文本行、JSON
 │  │  ├─ Apply.h               # 配置应用逻辑（内部接口，不安装）
+│  │  ├─ Load.cpp              # 配置文件读取：文本 / JSON
+│  │  ├─ Load.h                # 配置文件读取（内部接口，不安装）
+│  │  ├─ ConfigInternal.h      # Finalize / Commit 内部接口（不安装）
 │  │  ├─ Key.cpp               # 配置键名别名判断
 │  │  └─ Key.h                 # 配置键名别名判断（内部接口，不安装）
 │  ├─ StringUtils.cpp          # 字符串工具实现
