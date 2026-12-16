@@ -55,6 +55,8 @@ namespace Utils::ServiceID
         std::mutex g_autoIdMutex;
         /// @brief 自定义服务名 → 自动分配编号
         std::map<std::string, Id> g_autoServiceIDs;
+        /// @brief 已使用的编号（Id）→ 服务名（显式或自动分配）
+        std::map<Id, std::string> g_usedServiceIDs;
         /// @brief 下一个待分配的编号
         int g_nextAutoServiceID = kFirstAutoServiceID;
 
@@ -82,8 +84,14 @@ namespace Utils::ServiceID
             {
                 return it->second;
             }
-            const Id id = static_cast<Id>(g_nextAutoServiceID++);
+            while (g_usedServiceIDs.find(static_cast<Id>(g_nextAutoServiceID)) != g_usedServiceIDs.end())
+            {
+                ++g_nextAutoServiceID; // 跳过已占用的编号
+            }
+            const int value = g_nextAutoServiceID++;
+            const Id id = static_cast<Id>(value);
             g_autoServiceIDs.emplace(name, id);
+            g_usedServiceIDs.emplace(id, name);
             return id;
         }
 
@@ -282,6 +290,19 @@ namespace Utils::ServiceID
             {
                 config.error = state.error;
                 return false;
+            }
+
+            {
+                std::lock_guard<std::mutex> lock(g_autoIdMutex);
+                const auto it = g_usedServiceIDs.find(state.id);
+                if (it != g_usedServiceIDs.end() &&
+                    Utils::String::EqualsIgnoreCase(it->second, state.name) != ReturnCode::Success)
+                {
+                    config.error = "服务编号 " + std::to_string(static_cast<int>(state.id)) +
+                                   " 已被服务 " + it->second + " 占用";
+                    return false;
+                }
+                g_usedServiceIDs[state.id] = state.name;
             }
 
             config.id = state.id;
