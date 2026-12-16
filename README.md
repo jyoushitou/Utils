@@ -9,7 +9,7 @@
 - **低开销**：级别先过滤再格式化、日志文件常开、按批落盘（ERROR 立即落盘），实测约 90 万行/秒
 - **调试/发布两套策略**：Debug 构建默认 DEBUG 级别、逐行落盘、`UTILS_DEBUG_LOG` 带文件行号；Release 自动收敛为零开销
 - **文件与日志**：追加、覆写写文件，日志目录自动检查与创建
-- **时间工具**：当前时间戳、时间差计算、格式化时间与日期字符串
+- **时间工具**：当前时间戳、时间差计算、格式化时间与日期字符串、带毫秒并可按截断/向上/向下取整的时间
 - **优雅退出**：跨平台（Windows 控制台事件 / POSIX 信号）统一退出流程，支持注册停止回调
 - **服务寻址**：`ServiceID.h` 的 `Utils::ServiceID` 命名空间统一提供服务ID枚举、名称转换与 `service.txt` 配置读取；**编号支持从文件读取，不在代码里写死**
 - **构建友好**：CMake 一键切换静态库 / 动态库，自动生成导出宏头文件，支持 `install` + `find_package`
@@ -64,7 +64,16 @@ Utils/
 │  │  └─ Config.h              # 服务配置结构与 service.txt/JSON 读取
 │  ├─ ReturnCode.h             # 服务业务返回码枚举（Utils::ReturnCode）
 │  ├─ StringUtils.h            # 字符串工具：TrimCopy / NormalizeKey / Unquote / StripBom / EqualsIgnoreCase / ParseIntStrict / DetectIntegerRadix / split
-│  ├─ TimeUtils.h              # 时间工具：nowTime / computeTime / getNowtime / getNowDay
+│  ├─ Time/                    # 时间子模块
+│  │  ├─ TimeUtils.h           # 时间模块总入口
+│  │  ├─ Conn.h                # 时间基础接口：时间戳、时间差、完整时间/日期、本地时间转换
+│  │  ├─ Year.h                # 年：getNowYear
+│  │  ├─ Month.h               # 月：getNowMonth
+│  │  ├─ Day.h                 # 日：getNowDayOfMonth
+│  │  ├─ Hour.h                # 时：getNowHour
+│  │  ├─ Minute.h              # 分：getNowMinute
+│  │  ├─ Second.h              # 秒：getNowSecond
+│  │  └─ Millisecond.h         # 毫秒：getNowMillisecond
 │  └─ Utils.h                  # 总入口：聚合各子模块 + debugBuild / buildMode / init
 ├─ source/                     # 实现（不安装）
 │  ├─ Exit.cpp                 # 优雅退出实现（含停止回调列表）
@@ -101,7 +110,16 @@ Utils/
 │  │  ├─ Key.cpp               # 配置键名别名判断
 │  │  └─ Key.h                 # 配置键名别名判断（内部接口，不安装）
 │  ├─ StringUtils.cpp          # 字符串工具实现
-│  ├─ TimeUtils.cpp            # 时间工具实现
+│  ├─ Time/
+│  │  ├─ Conn.cpp              # 时间基础接口实现
+│  │  ├─ Detail.h              # 时间模块内部工具（不安装）
+│  │  ├─ Year.cpp              # 年
+│  │  ├─ Month.cpp             # 月
+│  │  ├─ Day.cpp               # 日
+│  │  ├─ Hour.cpp              # 时
+│  │  ├─ Minute.cpp            # 分
+│  │  ├─ Second.cpp            # 秒
+│  │  └─ Millisecond.cpp       # 毫秒
 │  └─ Utils.cpp                # 初始化、构建模式查询
 ├─ examples/                   # 示例程序（UtilsDemo）
 │  ├─ CMakeLists.txt
@@ -191,7 +209,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -345,7 +363,7 @@ cmake --build build --config Release
 | 端口名       | `jyoushitou-utils`                                                                                                                                                                                   |
 | CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`                                                                                                                                                     |
 | 链接目标     | `jyoushitou::Utils`                                                                                                                                                                                  |
-| 头文件       | `#include "Utils.h"`（自动带出 `Exit.h`、`File.h`（含 Conn/Out/Find/Stream/Input）、`Out.h`（含 Conn/Debug/Log/Release）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`UtilsExport.h`） |
+| 头文件       | `#include "Utils.h"`（自动带出 `Exit.h`、`File.h`（含 Conn/Out/Find/Stream/Input）、`Out.h`（含 Conn/Debug/Log/Release）、`ServiceID.h`、`StringUtils.h`、`Time/TimeUtils.h`、`UtilsExport.h`） |
 | 端口位置     | `ports/jyoushitou-utils/`                                                                                                                                                                            |
 | 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                                                                                                                                                             |
 | 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）                                                                                                                                                 |
@@ -557,7 +575,7 @@ GCC/Clang 调试构建未定义 `NDEBUG` 也会被识别。运行期仍可用
 
 ```cpp
 // demo.cpp
-#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input/Json）、Out.h（含 Conn/Debug/Log/Release）、ServiceID.h、StringUtils.h、TimeUtils.h 与 UtilsExport.h）
+#include "Utils.h"   // 库总入口（会自动包含 Exit.h、File.h（含 Conn/Out/Find/Stream/Input/Json）、Out.h（含 Conn/Debug/Log/Release）、ServiceID.h、StringUtils.h、Time/TimeUtils.h 与 UtilsExport.h）
 
 int main()
 {
@@ -575,8 +593,10 @@ int main()
     Utils::Out::Release::outNetMsg(1001, "网络输出示例");   // 参数：消息ID + 内容
 
     // 4) 时间工具
-    time_t t0 = Utils::Time::nowTime();                          // 当前时间戳
-    Utils::Out::Release::outMsg("当前时间：" + Utils::Time::getNowtime()); // 格式化时间
+time_t t0 = Utils::Time::nowTime();                          // 当前时间戳
+Utils::Out::Release::outMsg("当前时间：" + Utils::Time::getNowtime()); // 格式化时间
+Utils::Out::Release::outMsg("带毫秒：" +
+    Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Ceil));      // Ceil/Floor/Truncate 可选
     Utils::Out::Release::outMsg("当前日期：" + Utils::Time::getNowDay()); // 格式化日期
     // ... 业务处理 ...
     Utils::Out::Release::outMsg("本次处理耗时(秒)：" + std::to_string(Utils::Time::computeTime(t0)));
@@ -606,7 +626,7 @@ int main()
 }
 ```
 
-> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`Out.h`（含 `Out/` 子目录）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
+> 编译时请确保 `UtilsExport.h` 与 `Exit.h`、`File.h`（含 `File/` 子目录）、`Out.h`（含 `Out/` 子目录）、`ServiceID.h`、`StringUtils.h`、`Time/TimeUtils.h`、`Utils.h` 在同一包含目录（构建后位于 `build/include/`）。
 
 - 完整示例见 examples/demo.cpp
 
@@ -633,7 +653,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -669,7 +689,8 @@ myapp/
 │  │  └─ Config.h
 │  ├─ ReturnCode.h
 │  ├─ StringUtils.h
-│  ├─ TimeUtils.h
+│  ├─ Time/
+│  │  └─ TimeUtils.h
 │  ├─ Utils.h
 │  └─ UtilsExport.h        # 构建时自动生成于 build/include
 ├─ lib/

@@ -103,7 +103,15 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID/Config.h # 服务配置结构与 service.txt/JSON 读取
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ReturnCode.h # 服务业务返回码枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/StringUtils.h # 字符串处理：trim / normalize / unquote / 分词
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/TimeUtils.h # 时间处理：时间戳、格式化时间/日期
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/TimeUtils.h # 时间模块总入口
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Conn.h # 时间基础接口
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Year.h # 年
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Month.h # 月
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Day.h # 日
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Hour.h # 时
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Minute.h # 分
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Second.h # 秒
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Time/Millisecond.h # 毫秒
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Utils.h # 库主头文件：I/O、时间、文件、优雅退出
 ) # 公开头文件列表结束
 
@@ -138,7 +146,15 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Key.cpp # 服务配置键名别名判断实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Key.h # 服务配置键名别名判断（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/TimeUtils.cpp # 时间处理实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Conn.cpp # 时间基础接口实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Detail.h # 时间模块内部工具（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Year.cpp # 年
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Month.cpp # 月
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Day.cpp # 日
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Hour.cpp # 时
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Minute.cpp # 分
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Second.cpp # 秒
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Time/Millisecond.cpp # 毫秒
 ) # 源文件列表结束
 
 add_library(Utils # 定义库目标 Utils：BUILD_SHARED_LIBS 与 vcpkg 都通过它识别库名与产物名

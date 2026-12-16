@@ -178,6 +178,8 @@ int main()
 
     // 14) 时间与日志文件
     Utils::Out::Release::outMsg("当前时间：" + Utils::Time::getNowtime());
+    Utils::Out::Release::outMsg("当前时间(毫秒截断)：" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Truncate));
+    Utils::Out::Release::outMsg("当前时间(毫秒向上)：" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Ceil));
     Utils::Out::Release::outMsg("当前日期：" + Utils::Time::getNowDay());
     Utils::Out::Release::outMsg("日志文件：" + Utils::File::Conn::currentLogFile());
 

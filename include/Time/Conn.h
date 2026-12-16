@@ -1,7 +1,7 @@
-﻿/// @file        TimeUtils.h
-/// @brief       时间处理
+﻿/// @file        Time/Conn.h
+/// @brief       时间基础接口：时间戳、时间差、完整时间/日期字符串与本地时间转换
 /// @author      jyoushitou
-/// @date        2026-12-12
+/// @date        2026-12-16
 /// @copyright   Copyright (c) 2026
 
 #pragma once
@@ -9,9 +9,8 @@
 #include <ctime>
 #include <string>
 
-// 由 CMake 的 generate_export_header() 生成（构建目录或安装目录的 include/ 下）：
-// 静态库时 Utils_API 展开为空，动态库时展开为 __declspec(dllexport/dllimport)。
 #include "UtilsExport.h"
+#include "Time/Millisecond.h"
 
 namespace Utils::Time
 {
@@ -30,6 +29,13 @@ namespace Utils::Time
     /// @details    返回当前时刻的格式化字符串
     /// @return     形如 `2026-12-12 10:30:00`
     Utils_API std::string getNowtime();
+
+    /// @brief      获取带毫秒的当前时间
+    /// @details    返回年月日时分秒，并按指定方式对毫秒取整
+    /// @param[in]  mode 毫秒取整方式
+    /// @return     形如 `2026-12-16 18:10:44.123`
+    /// @note       Ceil 可能进位到下一秒/下一分钟；Truncate 与 Floor 对当前正时间戳结果一致
+    Utils_API std::string getNowtimeMs(TimeRoundMode mode = TimeRoundMode::Truncate);
 
     /// @brief      获取当前日期
     /// @details    返回当前日期的格式化字符串

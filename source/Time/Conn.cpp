@@ -1,22 +1,52 @@
-﻿/// @file        TimeUtils.cpp
-/// @brief       时间处理
+﻿/// @file        Time/Conn.cpp
+/// @brief       时间基础接口实现
 /// @author      jyoushitou
-/// @date        2026-12-12
+/// @date        2026-12-16
 /// @copyright   Copyright (c) 2026
 
+#include "Time/Conn.h"
+
+#include <chrono>
 #include <ctime>
 #include <iomanip>
 #include <sstream>
 #include <string>
 #include <utility>
 
-#include "TimeUtils.h"
 #include "Utils.h"
 
 namespace Utils::Time
 {
     namespace
     {
+        /// @brief 按指定方式把当前时间转换为总毫秒数
+        /// @param[in] mode 毫秒取整方式
+        /// @return 自 Unix 纪元以来的整数毫秒
+        long long CurrentTotalMilliseconds(TimeRoundMode mode)
+        {
+            using namespace std::chrono;
+            const long long totalNs =
+                duration_cast<nanoseconds>(system_clock::now().time_since_epoch()).count();
+            constexpr long long kNsPerMillisecond = 1000000;
+            long long milliseconds = totalNs / kNsPerMillisecond;
+            const long long remainder = totalNs % kNsPerMillisecond;
+            if (mode == TimeRoundMode::Floor)
+            {
+                if (remainder < 0)
+                {
+                    --milliseconds;
+                }
+            }
+            else if (mode == TimeRoundMode::Ceil)
+            {
+                if (remainder > 0)
+                {
+                    ++milliseconds;
+                }
+            }
+            return milliseconds;
+        }
+
         /// @brief 获得本地时间戳与 tm
         /// @return pair<tm, time_t>
         std::pair<std::tm, time_t> GetLocalNow()
@@ -73,6 +103,29 @@ namespace Utils::Time
         const std::tm local = GetLocal();
         std::ostringstream oss;
         oss << std::put_time(&local, "%Y-%m-%d %H:%M:%S");
+        return oss.str();
+    }
+
+    /// @brief      获取带毫秒的当前时间
+    /// @param[in]  mode 毫秒取整方式
+    /// @return     形如 `2026-12-16 18:10:44.123`
+    std::string getNowtimeMs(TimeRoundMode mode)
+    {
+        const long long totalMilliseconds = CurrentTotalMilliseconds(mode);
+        long long seconds = totalMilliseconds / 1000;
+        long long milliseconds = totalMilliseconds % 1000;
+        if (milliseconds < 0)
+        {
+            milliseconds += 1000;
+            --seconds;
+        }
+
+        std::tm local{};
+        PushTimeToLocal(local, static_cast<time_t>(seconds));
+
+        std::ostringstream oss;
+        oss << std::put_time(&local, "%Y-%m-%d %H:%M:%S") << '.'
+            << std::setfill('0') << std::setw(3) << milliseconds;
         return oss.str();
     }
 
