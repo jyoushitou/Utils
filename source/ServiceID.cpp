@@ -30,7 +30,7 @@ namespace Utils::ServiceID
         struct ServiceState
         {
             std::mutex mtx;       ///< 保护下面各字段
-            Id id = Id::Test;     ///< 配置里读到的编号
+            Id id = Id::Null;     ///< 配置里读到的编号
             std::string name;     ///< 配置里的服务名（空表示未显式配置）
             std::string filePath; ///< 最近一次成功读取的文件路径
             std::string error;    ///< 最近一次失败原因
@@ -40,7 +40,7 @@ namespace Utils::ServiceID
         /// @brief 配置解析中间状态
         struct ServiceParseState
         {
-            Id id = Id::Test;     ///< 解析出的编号
+            Id id = Id::Null;     ///< 解析出的编号
             bool hasId = false;   ///< 是否显式解析到编号
             std::string name;     ///< 解析出的服务名
             bool hasName = false; ///< 是否显式解析到服务名
@@ -101,7 +101,7 @@ namespace Utils::ServiceID
                 state.hasName = true;
                 if (!state.hasId)
                 {
-                    Id byName = Id::Test;
+                    Id byName = Id::Null;
                     if (ServiceIDFromName(value, byName) == ReturnCode::Success)
                     {
                         state.id = byName;
@@ -128,7 +128,7 @@ namespace Utils::ServiceID
                 return;
             }
 
-            Id byName = Id::Test;
+            Id byName = Id::Null;
             if (ServiceIDFromName(value, byName) == ReturnCode::Success)
             {
                 state.id = byName;
@@ -186,7 +186,7 @@ namespace Utils::ServiceID
         {
             if (state.error.empty() && !state.hasId)
             {
-                Id byName = Id::Test;
+                Id byName = Id::Null;
                 if (state.hasName && ServiceIDFromName(state.name, byName) == ReturnCode::Success)
                 {
                     state.id = byName;
@@ -204,6 +204,10 @@ namespace Utils::ServiceID
             if (state.error.empty() && static_cast<int>(state.id) < 0)
             {
                 state.error = "服务编号不能为负数";
+            }
+            if (state.error.empty() && state.id == Id::Null)
+            {
+                state.error = "服务编号不能为 Null（id = 0 无效）";
             }
             if (!state.error.empty())
             {
@@ -313,7 +317,7 @@ namespace Utils::ServiceID
                     state.hasName = true;
                     if (!state.hasId)
                     {
-                        Id byName = Id::Test;
+                        Id byName = Id::Null;
                         if (ServiceIDFromName(value, byName) == ReturnCode::Success)
                         {
                             state.id = byName;
@@ -442,6 +446,8 @@ namespace Utils::ServiceID
     {
         switch (id)
         {
+        case Null:
+            return {};
         case Test:
             return "Test";
         case RPCGateway:
@@ -508,7 +514,7 @@ namespace Utils::ServiceID
     /// @brief      当前服务器ID
     /// @details    存储本服务进程的全局唯一ID
     /// @note       在 .cpp 中定义，头文件仅作 extern 声明
-    Utils_API std::atomic<Id> serviceID{Id::Test};
+    Utils_API std::atomic<Id> serviceID{Id::Null};
 
     /// @brief      从配置文件读取服务编号
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找

@@ -28,7 +28,7 @@ namespace Utils::ServiceID
     ///             否则部分编译器/IntelliSense 会把它解析成命名空间而报「不是类型名」
     enum Id : int
     {
-        Test = 0,            ///< 无效/未指定
+        Null = 0,            ///< 无效/未指定
         RPCGateway = 1,      ///< RPC网关服务：请求转发与路由
         SQL = 2,             ///< SQL数据库服务：数据持久化
         Registry = 3,        ///< 注册中心服务：服务发现与注册
@@ -45,13 +45,13 @@ namespace Utils::ServiceID
         Image = 14,          ///< 图片服务：图片上传与处理
         Video = 15,          ///< 视频服务：视频上传与处理
         Search = 16,         ///< 搜索服务：全文检索
+        Test = 17,           ///< 测试服务：测试服务器实例
     };
 
     /// @brief      全部已登记的服务ID
     /// @details    供「按名称反查编号」使用；新增枚举值时请同步补进此表
     /// @note       显式列出，避免依赖枚举取值的连续性
     inline constexpr Id kAllServiceIDs[] = {
-        Test,            ///< 无效/未指定
         RPCGateway,      ///< RPC网关服务：请求转发与路由
         SQL,             ///< SQL数据库服务：数据持久化
         Registry,        ///< 注册中心服务：服务发现与注册
@@ -68,6 +68,7 @@ namespace Utils::ServiceID
         Image,           ///< 图片服务：图片上传与处理
         Video,           ///< 视频服务：视频上传与处理
         Search,          ///< 搜索服务：全文检索
+        Test,            ///< 测试服务：测试服务器实例
     };
 
     /// @brief      服务ID转名称
@@ -101,7 +102,7 @@ namespace Utils::ServiceID
     /// @details    记录编号从哪个文件读来、当时配置了什么，便于日志输出与排查
     struct ServiceConfig
     {
-        Id id = Id::Test; ///< 当前生效的服务编号
+        Id id = Id::Null; ///< 当前生效的服务编号
         std::string name;               ///< 配置里的服务名；为空表示未显式配置
         std::string filePath;           ///< 实际读取到的配置文件路径；为空表示未读到
         bool fromFile = false;          ///< 当前生效的编号是否来自配置文件（成功加载过就为 true）
