@@ -97,7 +97,9 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug.h # 调试输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Log.h # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Release.h # 普通输出
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID与配置：枚举、名称转换、service.txt 读取
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID.h # 服务ID总入口（聚合 Id / Config）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID/Id.h # 服务ID枚举、名称转换、当前服务编号
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/ServiceID/Config.h # 服务配置结构与 service.txt/JSON 读取
     ${CMAKE_CURRENT_SOURCE_DIR}/include/ReturnCode.h # 服务业务返回码枚举
     ${CMAKE_CURRENT_SOURCE_DIR}/include/StringUtils.h # 字符串处理：trim / normalize / unquote / 分词
     ${CMAKE_CURRENT_SOURCE_DIR}/include/TimeUtils.h # 时间处理：时间戳、格式化时间/日期
@@ -124,7 +126,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/OutInternal.h # 输出模块内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Utils.cpp # 库主实现：I/O、时间、日志、优雅退出
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID.cpp # 服务ID模块实现：名称转换与按名反查
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Id.cpp # 服务ID实现：名称转换与按名反查
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Config.cpp # 服务配置读取与解析实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/StringUtils.cpp # 字符串处理实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/TimeUtils.cpp # 时间处理实现
 ) # 源文件列表结束
