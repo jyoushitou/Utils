@@ -4,7 +4,7 @@
 
 ## 特性
 
-- **统一输出**：控制台信息 / 错误 / 网络输出走同一套接口；带毫秒时间戳、级别、服务名、线程号
+- **统一输出**：控制台信息 / 错误 / 网络输出走同一套接口；带毫秒时间戳、服务名、级别、线程号
 - **日志并发安全**：读写锁保证多线程下整行原子输出，不会互相穿插；写日志独占、查询共享
 - **低开销**：级别先过滤再格式化、日志文件常开、按批落盘（ERROR 立即落盘），实测约 90 万行/秒
 - **调试/发布两套策略**：Debug 构建默认 DEBUG 级别、逐行落盘、`UTILS_DEBUG_LOG` 带文件行号；Release 自动收敛为零开销
@@ -413,7 +413,7 @@ Utils::ServiceID::loadServiceConfig("D:/deploy/User/service.txt");
 
 ```cpp
 Utils::init();                 // 自动加载 service.txt，日志里会打印来源与编号
-Utils::Out::Release::outMsg("服务启动"); // 前缀直接是配置里的服务名：[User][INFO]...
+Utils::Out::Release::outMsg("服务启动"); // 前缀直接是配置里的服务名：[User][INFO ]...
 
 // 需要时读取当前配置（例如健康检查接口、启动自检）
 Utils::ServiceID::ServiceConfig cfg = Utils::ServiceID::currentServiceConfig();
@@ -435,10 +435,11 @@ if (!cfg.fromFile)
 ### 格式
 
 ```
-[2026-11-30 08:04:15.123][INFO ][User][tid:12345] 服务启动
+[2026-11-30 08:04:15.123][User][INFO ][tid:12345] 服务启动
 ```
 
-时间段带毫秒、级别、服务名（来自 `service.txt`）、线程号——多线程压测时一眼能看出每条是谁写的。
+时间段带毫秒、服务名（来自 `service.txt`，配置了 ip/port 时为 `实例名@ip:port`）、级别、线程号——
+多线程压测时一眼能看出每条是谁写的。
 `INFO`/`WARN`/`DEBUG` 走 stdout，`ERROR` 走 stderr。
 
 ### API

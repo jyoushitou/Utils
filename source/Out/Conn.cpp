@@ -145,7 +145,7 @@ namespace Utils::Out::Conn
         /// @brief 组装一行完整日志
         std::string BuildLogLine(LogLevel level, const std::string& msg)
         {
-            return "[" + FormatTimestamp() + "][" + LevelTag(level) + "][" + ServiceID::serviceName() +
+            return "[" + FormatTimestamp() + "][" + ServiceID::serviceName() + "][" + LevelTag(level) +
                    "][tid:" + std::to_string(CurrentThreadId()) + "] " + msg;
         }
 
