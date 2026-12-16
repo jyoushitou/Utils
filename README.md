@@ -19,10 +19,10 @@
 
 格式 `v主版本.功能版本.修复版本`，当前 **v3.0.2**：
 
-| 改动类型 | 版本变化 | 例子 |
-| --- | --- | --- |
-| 新增功能 | 第二位 +1 | v1.1.0 → v1.2.0 |
-| 修复 bug | 第三位 +1 | v1.2.0 → v1.2.1 |
+| 改动类型     | 版本变化              | 例子            |
+| ------------ | --------------------- | --------------- |
+| 新增功能     | 第二位 +1             | v1.1.0 → v1.2.0 |
+| 修复 bug     | 第三位 +1             | v1.2.0 → v1.2.1 |
 | 不兼容的大改 | 第一位 +1（人工判断） | v1.x.x → v2.0.0 |
 
 发版时三处必须同步，否则「库自述版本 / vcpkg 包版本 / 标签」会不一致：
@@ -170,11 +170,11 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 
 主要产物（Windows + VS 生成器）：
 
-| 产物             | 路径                                             |
-| ---------------- | ------------------------------------------------ |
-| 静态库           | `build/Release/Utils.lib`                        |
-| 动态库           | `build/Release/Utils.dll` + `Utils.lib`          |
-| 生成的导出宏头   | `build/include/UtilsExport.h`                    |
+| 产物             | 路径                                                                                                                                                                                                                                                                                                             |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
+| 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
+| 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
 | 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log.h`、`Out/Release.h`）、`LogLevel.h`、`ServiceID.h`、`ReturnCode.h`、`StringUtils.h`、`TimeUtils.h`、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
@@ -324,24 +324,24 @@ cmake --build build --config Release
 
 ### 5. 包名与用法速查
 
-| 项目         | 值                                                           |
-| ------------ | ------------------------------------------------------------ |
-| 端口名       | `jyoushitou-utils`                                           |
-| CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`             |
-| 链接目标     | `jyoushitou::Utils`                                          |
+| 项目         | 值                                                                                                                                                                                                   |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 端口名       | `jyoushitou-utils`                                                                                                                                                                                   |
+| CMake 查找名 | `find_package(jyoushitou-utils CONFIG REQUIRED)`                                                                                                                                                     |
+| 链接目标     | `jyoushitou::Utils`                                                                                                                                                                                  |
 | 头文件       | `#include "Utils.h"`（自动带出 `Exit.h`、`File.h`（含 Conn/Out/Find/Stream/Input）、`LogLevel.h`、`Out.h`（含 Conn/Debug/Release）、`ServiceID.h`、`StringUtils.h`、`TimeUtils.h`、`UtilsExport.h`） |
-| 端口位置     | `ports/jyoushitou-utils/`                                               |
-| 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                     |
-| 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）         |
+| 端口位置     | `ports/jyoushitou-utils/`                                                                                                                                                                            |
+| 依赖         | 仅 `Threads`（系统线程库），无第三方依赖                                                                                                                                                             |
+| 更新命令     | `remove` 后 `install --no-binarycaching`（见上一节）                                                                                                                                                 |
 
 ### 6. 为支持发包所做的改动（需要改动源码时请注意）
 
-| 改动                                       | 原因                                                                                         |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| 公开头文件与含中文的源文件改为 **UTF-8 带 BOM** | 头文件含中文注释且无 BOM 时，MSVC 在 GBK 代码页下会解析错乱，甚至吞掉 `#include`，使用方一编译就报错 |
-| 公开接口补上 `Utils_API` 导出宏（含 `Utils::ServiceID::serviceID`） | `CXX_VISIBILITY_PRESET hidden` + generate_export_header 的语义要求显式导出，否则动态库链接失败 |
-| `DEBUG_POSTFIX` 置空，Debug / Release 产物同名 | vcpkg 按「同名」打包两种配置，加 `d` 后缀会导致包校验失败；两者由各自目录区分，不会混淆     |
-| `init()` 打印库版本号（`UTILS_VERSION` 宏）  | 一眼确认上位工程链接到的到底是哪一版，排查“包没更新”时非常有用                             |
+| 改动                                                                | 原因                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 公开头文件与含中文的源文件改为 **UTF-8 带 BOM**                     | 头文件含中文注释且无 BOM 时，MSVC 在 GBK 代码页下会解析错乱，甚至吞掉 `#include`，使用方一编译就报错 |
+| 公开接口补上 `Utils_API` 导出宏（含 `Utils::ServiceID::serviceID`） | `CXX_VISIBILITY_PRESET hidden` + generate_export_header 的语义要求显式导出，否则动态库链接失败       |
+| `DEBUG_POSTFIX` 置空，Debug / Release 产物同名                      | vcpkg 按「同名」打包两种配置，加 `d` 后缀会导致包校验失败；两者由各自目录区分，不会混淆              |
+| `init()` 打印库版本号（`UTILS_VERSION` 宏）                         | 一眼确认上位工程链接到的到底是哪一版，排查“包没更新”时非常有用                                       |
 
 ## 微服务编号：从 service.txt 读取（不再写死）
 
@@ -449,15 +449,15 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 
 ### 并发与性能设计
 
-| 做法 | 解决什么 |
-| --- | --- |
-| 写日志取 `std::shared_mutex` 独占锁，整行一次性写出 | 多线程同时打日志不会互相穿插成「糊在一团」 |
-| 查询路径/落盘等只读操作取共享锁 | 查日志路径不阻塞其它查询 |
-| 级别判断在加锁和格式化之前（原子量） | 被过滤的日志零成本，不占锁、不拼字符串 |
-| 日志文件常开、目录只建一次 | 消掉每条日志的 open/close、`create_directories` 系统调用 |
+| 做法                                                 | 解决什么                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------- |
+| 写日志取 `std::shared_mutex` 独占锁，整行一次性写出  | 多线程同时打日志不会互相穿插成「糊在一团」                      |
+| 查询路径/落盘等只读操作取共享锁                      | 查日志路径不阻塞其它查询                                        |
+| 级别判断在加锁和格式化之前（原子量）                 | 被过滤的日志零成本，不占锁、不拼字符串                          |
+| 日志文件常开、目录只建一次                           | 消掉每条日志的 open/close、`create_directories` 系统调用        |
 | 内存缓冲攒批：达到 64KB 或 128 行、遇到 ERROR 才写盘 | 一次 write 写多行，syscall 大幅减少；掉电最多丢一批，ERROR 不丢 |
-| 控制台接终端才逐行 flush，重定向时保持缓冲 | 交互时即时可见，重定向/管道时不被 flush 拖慢 |
-| 时间戳/级别格式化在锁外完成 | 临界区只做「写」这一件事，减少线程排队 |
+| 控制台接终端才逐行 flush，重定向时保持缓冲           | 交互时即时可见，重定向/管道时不被 flush 拖慢                    |
+| 时间戳/级别格式化在锁外完成                          | 临界区只做「写」这一件事，减少线程排队                          |
 
 实测（本机 Release，关闭控制台）：**20000 行 22 ms，约 90 万行/秒**。
 并发压测还验证过：8 线程写 4000 行，逐行校验格式与条数（无截断、无重复、无丢失），并在写入的同时开 4 个线程读服务名/配置验证读写锁不死锁。
@@ -475,14 +475,14 @@ std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-lo
 
 同一份代码，按构建配置自动切换打印策略，不需要改业务代码：
 
-| 行为 | 调试构建（Debug） | 正式发布（Release） |
-| --- | --- | --- |
-| 默认日志级别 | `DEBUG`：`outDebug` 直接输出 | `INFO`：`DEBUG` 被丢弃 |
-| 控制台刷新 | 每行立即刷新（重定向到文件也刷） | 仅接终端时逐行；重定向时缓冲 |
-| 日志落盘 | 每行直写 + flush（不走缓冲区，崩溃也不丢） | 每 64KB / 128 行一批 + ERROR 立即 |
-| `UTILS_DEBUG_LOG` | 输出，自动带 `文件:行号` | 编译为空语句，零开销 |
-| `UTILS_DEBUG_ONLY` | 执行 | 编译为空语句 |
-| 启动自述 | `Utils version 3.0.2 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
+| 行为               | 调试构建（Debug）                                    | 正式发布（Release）                  |
+| ------------------ | ---------------------------------------------------- | ------------------------------------ |
+| 默认日志级别       | `DEBUG`：`outDebug` 直接输出                         | `INFO`：`DEBUG` 被丢弃               |
+| 控制台刷新         | 每行立即刷新（重定向到文件也刷）                     | 仅接终端时逐行；重定向时缓冲         |
+| 日志落盘           | 每行直写 + flush（不走缓冲区，崩溃也不丢）           | 每 64KB / 128 行一批 + ERROR 立即    |
+| `UTILS_DEBUG_LOG`  | 输出，自动带 `文件:行号`                             | 编译为空语句，零开销                 |
+| `UTILS_DEBUG_ONLY` | 执行                                                 | 编译为空语句                         |
+| 启动自述           | `Utils version 3.0.2 (Debug build, log level=DEBUG)` | `...(Release build, log level=INFO)` |
 
 ```cpp
 UTILS_DEBUG_LOG("连接已建立 fd=" + std::to_string(fd)); // 正式发布下这行连字符串都不会生成
@@ -581,11 +581,11 @@ cmake --build build-x64 --config Release
 
 ### 需要的文件
 
-| 类别       | 来源                                                                                  |
-| ---------- | ------------------------------------------------------------------------------------- |
+| 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log.h`、`include/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/TimeUtils.h`、`include/Utils.h` |
-| 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）      |
-| 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so` |
+| 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 > 注意：`UtilsExport.h` 由 `generate_export_header` 生成，不在源码树里，必须从构建/安装目录取。
 > 头文件里 `#include "UtilsExport.h"`，因此二者要在同一包含目录中。
@@ -642,17 +642,17 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 
 ## 模块速览
 
-| 模块     | 命名空间        | 说明                              |
-| -------- | --------------- | --------------------------------- |
-| 服务标识 | `Utils::ServiceID` | 服务编号与名称；类型名为 `Utils::ServiceID::Id`（避免与命名空间同名），枚举值如 `Utils::ServiceID::User`；提供 `ServiceName` / `ServiceIDFromName`（返回 `ReturnCode`）与 `service.txt` 读取（`loadServiceConfig` 返回 `ReturnCode`） |
-| 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
-| 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`） |
-| 时间     | `Utils::Time`   | 时间戳、时间差、格式化时间 / 日期 |
-| 退出     | `Utils::Exit`   | 优雅退出、停止回调注册、信号/控制台事件、退出等待 |
-| 文件     | `Utils::File`   | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（流式游标）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode` |
-| 日志文件 | `Utils::Out::Log`    | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘） |
-| 输出 | `Utils::Out` | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush） |
-| 字符串   | `Utils::String` | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `DetectIntegerRadix`（返回进制）/ `split` |
+| 模块     | 命名空间            | 说明                                                                                                                                                                                                                                  |
+| -------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 服务标识 | `Utils::ServiceID`  | 服务编号与名称；类型名为 `Utils::ServiceID::Id`（避免与命名空间同名），枚举值如 `Utils::ServiceID::User`；提供 `ServiceName` / `ServiceIDFromName`（返回 `ReturnCode`）与 `service.txt` 读取（`loadServiceConfig` 返回 `ReturnCode`） |
+| 退出     | `Utils::Exit`       | 优雅退出、停止回调注册、信号/控制台事件、退出等待                                                                                                                                                                                     |
+| 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`）                                                                                                                                                                                          |
+| 时间     | `Utils::Time`       | 时间戳、时间差、格式化时间 / 日期                                                                                                                                                                                                     |
+| 退出     | `Utils::Exit`       | 优雅退出、停止回调注册、信号/控制台事件、退出等待                                                                                                                                                                                     |
+| 文件     | `Utils::File`       | 文件模块：`File::Conn`（连接/状态/缓冲）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（流式游标）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode`                                   |
+| 日志文件 | `Utils::Out::Log`   | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘）                                                                                                                              |
+| 输出     | `Utils::Out`        | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush）                                                                                                          |
+| 字符串   | `Utils::String`     | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `DetectIntegerRadix`（返回进制）/ `split`                                          |
 
 ## 许可证
 
