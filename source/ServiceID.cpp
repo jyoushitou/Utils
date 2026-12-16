@@ -6,7 +6,9 @@
 
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <limits>
+#include <map>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -46,6 +48,31 @@ namespace Utils::ServiceID
             bool hasName = false; ///< 是否显式解析到服务名
             std::string error;    ///< 解析错误；为空表示尚未出错
         };
+
+        /// @brief 自动分配服务编号的起始值（内置服务编号数量 + 1）
+        constexpr int kFirstAutoServiceID = static_cast<int>(std::size(kAllServiceIDs)) + 1;
+        /// @brief 保护自定义名称→编号映射
+        std::mutex g_autoIdMutex;
+        /// @brief 自定义服务名 → 自动分配编号
+        std::map<std::string, Id> g_autoServiceIDs;
+        /// @brief 下一个待分配的编号
+        int g_nextAutoServiceID = kFirstAutoServiceID;
+
+        /// @brief 为未匹配到内置枚举的服务名分配编号
+        /// @param[in] name 服务名
+        /// @return 已分配或新分配的编号；同一名称重复调用返回同一编号
+        Id AllocateAutoServiceID(const std::string& name)
+        {
+            std::lock_guard<std::mutex> lock(g_autoIdMutex);
+            const auto it = g_autoServiceIDs.find(name);
+            if (it != g_autoServiceIDs.end())
+            {
+                return it->second;
+            }
+            const Id id = static_cast<Id>(g_nextAutoServiceID++);
+            g_autoServiceIDs.emplace(name, id);
+            return id;
+        }
 
         /// @brief 取全局状态对象
         /// @return 进程内唯一的状态引用
@@ -194,7 +221,8 @@ namespace Utils::ServiceID
                 }
                 else if (state.hasName)
                 {
-                    state.error = "无法识别的服务名: " + state.name + "（请改成 id = <编号>，或使用内置服务名）";
+                    state.id = AllocateAutoServiceID(state.name);
+                    state.hasId = true;
                 }
                 else
                 {

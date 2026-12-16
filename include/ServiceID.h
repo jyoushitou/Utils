@@ -111,7 +111,8 @@ namespace Utils::ServiceID
 
     /// @brief      从配置文件读取服务编号
     /// @details    支持文本键值格式与 JSON 对象格式；读取 id / name 两项并写入全局 serviceID，
-    ///             实现「编号不写死」
+    ///             实现「编号不写死」；只写 name 且不是内置服务名时，会从内置最大值之后
+    ///             自动分配编号（进程内，同名复用）
     /// @param[in]  path 配置文件路径；留空则按默认顺序查找
     /// @return     成功 Success；找不到文件 NotFound；解析失败 ConfigLoadFail；
     ///             失败时保持原有编号不变
