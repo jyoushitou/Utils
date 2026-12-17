@@ -50,6 +50,8 @@ namespace Utils::File::Input
         }
         {
             std::lock_guard<std::mutex> lock(g_cursorMutex);
+            
+            //获取当前游标位置
             const auto it = g_cursorPositions.find(path);
             const std::size_t start = (it == g_cursorPositions.end()) ? 0 : it->second;
 
