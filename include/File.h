@@ -16,14 +16,18 @@ namespace Utils::File
     using FileString = std::vector<std::string>;
 } // namespace Utils::File
 
-// 文件模块按职责拆成六组：
-//   Conn   —— 文件连接/状态/路径与可执行目录工具
+// 文件模块按职责拆成八组：
+//   Conn   —— 文件连接/日志配置与日志文件状态
+//   Dir    —— 目录工具：检查/确保存在/严格创建/可执行目录
+//   Query  —— 文件查询：存在性/普通文件/文件大小
 //   Out    —— 文件输出
 //   Find   —— 文件查找
 //   Stream —— 流式游标读取
 //   Input  —— 文件读取
 //   Json   —— JSON 读写与解析
 #include "File/Conn.h"
+#include "File/Dir.h"
+#include "File/Query.h"
 #include "File/Out.h"
 #include "File/Find.h"
 #include "File/Stream.h"

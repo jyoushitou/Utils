@@ -17,6 +17,7 @@
 #include "File/Find.h"
 #include "File/Input.h"
 #include "File/Json.h"
+#include "File/Query.h"
 #include "File/Stream.h"
 #include "ServiceID/Config.h"
 #include "ServiceID/Id.h"
@@ -239,7 +240,7 @@ namespace Utils::ServiceID
             return ReturnCode::NotFound;
         }
 
-        const ReturnCode fileCheck = Utils::File::Conn::isRegularFile(filePath);
+        const ReturnCode fileCheck = Utils::File::Query::isRegularFile(filePath);
         if (fileCheck != ReturnCode::Success)
         {
             ServiceState& state = GetServiceState();

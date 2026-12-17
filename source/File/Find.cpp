@@ -7,8 +7,9 @@
 #include <string>
 #include <vector>
 
-#include "File/Conn.h"
+#include "File/Dir.h"
 #include "File/Find.h"
+#include "File/Query.h"
 
 namespace Utils::File::Find
 {
@@ -25,7 +26,7 @@ namespace Utils::File::Find
         std::vector<std::string> candidates;
         candidates.emplace_back(fileName);
 
-        const std::string exeDir = Conn::executableDir();
+        const std::string exeDir = Dir::executableDir();
         if (!exeDir.empty())
         {
             candidates.push_back(exeDir + "/" + fileName);
@@ -34,7 +35,7 @@ namespace Utils::File::Find
 
         for (const std::string& candidate : candidates)
         {
-            if (Conn::isRegularFile(candidate) == ReturnCode::Success)
+            if (Query::isRegularFile(candidate) == ReturnCode::Success)
             {
                 return candidate;
             }

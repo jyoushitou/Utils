@@ -12,6 +12,7 @@
 #include "Detail.h"
 #include "File/Conn.h"
 #include "File/Input.h"
+#include "File/Query.h"
 #include "File/Stream.h"
 
 namespace Utils::File::Stream
@@ -56,14 +57,14 @@ namespace Utils::File::Stream
             return ReturnCode::InvalidParam;
         }
 
-        const ReturnCode checkResult = Utils::File::Conn::isRegularFile(path);
+        const ReturnCode checkResult = Utils::File::Query::isRegularFile(path);
         if (checkResult != ReturnCode::Success)
         {
             return checkResult;
         }
 
         std::size_t fileSize = 0;
-        const ReturnCode sizeResult = Utils::File::Conn::fileSize(path, fileSize);
+        const ReturnCode sizeResult = Utils::File::Query::fileSize(path, fileSize);
         if (sizeResult != ReturnCode::Success)
         {
             return sizeResult;

@@ -10,6 +10,7 @@
 
 #include "../Detail.h"
 #include "File/Conn.h"
+#include "File/Query.h"
 #include "Internal.h"
 
 namespace Utils::File::Input::Detail
@@ -95,7 +96,7 @@ namespace Utils::File::Input::Detail
             return ReturnCode::InvalidParam;
         }
 
-        const ReturnCode existResult = Utils::File::Conn::exists(path);
+        const ReturnCode existResult = Utils::File::Query::exists(path);
         if (existResult != ReturnCode::Success)
         {
             return existResult;

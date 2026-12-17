@@ -31,9 +31,9 @@ int main()
                        " fromFile=" + (config.fromFile ? "true" : "false"));
 
     // 2) 目录工具：ensureDir 幂等，createDir 严格，checkDir 只检查
-    const auto ensureRc = Utils::File::Conn::ensureDir("demo-dir");
-    const auto createRc = Utils::File::Conn::createDir("demo-dir");
-    const auto checkRc = Utils::File::Conn::checkDir("demo-dir");
+    const auto ensureRc = Utils::File::Dir::ensureDir("demo-dir");
+    const auto createRc = Utils::File::Dir::createDir("demo-dir");
+    const auto checkRc = Utils::File::Dir::checkDir("demo-dir");
     Utils::Out::Release::outMsg("目录：ensureDir=" + Rc(ensureRc) +
                        " createDir=" + Rc(createRc) + "（22=AlreadyExists）" +
                        " checkDir=" + Rc(checkRc));
@@ -42,7 +42,7 @@ int main()
     const std::string demoPath = "demo-dir/lines.txt";
     const auto writeRc = Utils::File::Out::outFileWirte(demoPath, "第一行\n第二行\n第三行\n");
     Utils::Out::Release::outMsg("写文件：rc=" + Rc(writeRc) +
-                       " exists=" + (Utils::File::Conn::exists(demoPath) == Utils::ReturnCode::Success ? "true" : "false"));
+                       " exists=" + (Utils::File::Query::exists(demoPath) == Utils::ReturnCode::Success ? "true" : "false"));
 
     // 4) 整体读取：readFile 原样读取，readAllLines 按行拆分
     std::string content;
