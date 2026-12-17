@@ -70,19 +70,6 @@ namespace Utils::File::Input
     ReturnCode readLine(const std::string& path, std::size_t lineIndex, std::string& line)
     {
         line.clear();
-
-        FileString lines;
-        const ReturnCode result = Detail::ReadRange(path, lineIndex, 1, lines);
-        if (result != ReturnCode::Success)
-        {
-            return result;
-        }
-        if (lines.empty())
-        {
-            return ReturnCode::EndOfFile;
-        }
-
-        line = std::move(lines.front());
-        return ReturnCode::Success;
+        return Detail::ReadLineAt(path, lineIndex, line);
     }
 } // namespace Utils::File::Input

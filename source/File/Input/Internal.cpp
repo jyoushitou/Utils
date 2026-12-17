@@ -6,6 +6,7 @@
 
 #include <cerrno>
 #include <system_error>
+#include <utility>
 
 #include "../Detail.h"
 #include "File/Conn.h"
@@ -13,6 +14,60 @@
 
 namespace Utils::File::Input::Detail
 {
+    namespace
+    {
+        /// @brief 从 startLine（0 基）开始读 count 行并交给回调
+        /// @param[in]  path      文件路径
+        /// @param[in]  startLine 起始行号，0 表示第一行
+        /// @param[in]  count     读取行数；0 表示不读
+        /// @param[in]  consume   每读到一行调用一次，接收该行内容
+        /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
+        template <typename Consumer>
+        ReturnCode ReadRangeCore(const std::string& path, std::size_t startLine, std::size_t count,
+                                 Consumer&& consume)
+        {
+            std::ifstream in;
+            const ReturnCode openResult = OpenRead(path, in);
+            if (openResult != ReturnCode::Success)
+            {
+                return openResult;
+            }
+
+            if (count == 0)
+            {
+                return ReturnCode::Success;
+            }
+
+            std::string current;
+            std::size_t index = 0;
+            std::size_t emitted = 0;
+            while (std::getline(in, current))
+            {
+                StripCr(current);
+                if (index >= startLine)
+                {
+                    consume(std::move(current));
+                    ++emitted;
+                    if (emitted == count)
+                    {
+                        return ReturnCode::Success;
+                    }
+                }
+                ++index;
+            }
+
+            if (in.bad())
+            {
+                return MapLastError();
+            }
+            if (emitted == 0 && startLine >= index)
+            {
+                return ReturnCode::EndOfFile; // 起始行已经超过文件末尾
+            }
+            return ReturnCode::Success;
+        }
+    } // namespace
+
     /// @brief 去掉行尾 \r
     /// @param[in,out] line 待处理的行
     void StripCr(std::string& line)
@@ -64,43 +119,19 @@ namespace Utils::File::Input::Detail
                          std::vector<std::string>& lines)
     {
         lines.clear();
+        return ReadRangeCore(path, startLine, count,
+                             [&lines](std::string&& line) { lines.push_back(std::move(line)); });
+    }
 
-        std::ifstream in;
-        const ReturnCode openResult = OpenRead(path, in);
-        if (openResult != ReturnCode::Success)
-        {
-            return openResult;
-        }
-
-        if (count == 0)
-        {
-            return ReturnCode::Success;
-        }
-
-        std::string current;
-        std::size_t index = 0;
-        while (std::getline(in, current))
-        {
-            StripCr(current);
-            if (index >= startLine)
-            {
-                lines.push_back(current);
-                if (lines.size() == count)
-                {
-                    return ReturnCode::Success;
-                }
-            }
-            ++index;
-        }
-
-        if (in.bad())
-        {
-            return MapLastError();
-        }
-        if (lines.empty() && startLine >= index)
-        {
-            return ReturnCode::EndOfFile; // 起始行已经超过文件末尾
-        }
-        return ReturnCode::Success;
+    /// @brief 读取指定单行（0 基）
+    /// @param[in]  path      文件路径
+    /// @param[in]  lineIndex 行号，0 表示第一行
+    /// @param[out] line      行内容
+    /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
+    ReturnCode ReadLineAt(const std::string& path, std::size_t lineIndex, std::string& line)
+    {
+        line.clear();
+        return ReadRangeCore(path, lineIndex, 1,
+                             [&line](std::string&& value) { line = std::move(value); });
     }
 } // namespace Utils::File::Input::Detail

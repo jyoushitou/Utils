@@ -27,4 +27,11 @@ namespace Utils::File::Input::Detail
     /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
     ReturnCode ReadRange(const std::string& path, std::size_t startLine, std::size_t count,
                          std::vector<std::string>& lines);
+
+    /// @brief 读取指定单行（0 基）
+    /// @param[in]  path      文件路径
+    /// @param[in]  lineIndex 行号，0 表示第一行
+    /// @param[out] line      行内容（调用前清空；去掉行尾 \r）
+    /// @return     成功 Success；起始行超过末尾 EndOfFile；其余按 ReturnCode 细分
+    ReturnCode ReadLineAt(const std::string& path, std::size_t lineIndex, std::string& line);
 } // namespace Utils::File::Input::Detail
