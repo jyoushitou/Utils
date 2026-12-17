@@ -5,9 +5,8 @@
 /// @copyright   Copyright (c) 2026
 
 #include <cstddef>
-#include <fstream>
+#include <limits>
 #include <string>
-#include <utility>
 
 #include "File/Input/Line.h"
 #include "Internal.h"
@@ -30,26 +29,9 @@ namespace Utils::File::Input
     ReturnCode readAllLines(const std::string& path, FileString& lines)
     {
         lines.clear();
-
-        std::ifstream in;
-        const ReturnCode openResult = Detail::OpenRead(path, in);
-        if (openResult != ReturnCode::Success)
-        {
-            return openResult;
-        }
-
-        std::string line;
-        while (std::getline(in, line))
-        {
-            Detail::StripCr(line);
-            lines.push_back(line);
-        }
-
-        if (in.bad())
-        {
-            return Detail::MapLastError();
-        }
-        return ReturnCode::Success;
+        const ReturnCode result = Detail::ReadRange(
+            path, 0, (std::numeric_limits<std::size_t>::max)(), lines);
+        return result == ReturnCode::EndOfFile ? ReturnCode::Success : result;
     }
 
     /// @brief      读取全部行
