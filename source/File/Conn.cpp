@@ -77,6 +77,38 @@ namespace Utils::File::Conn
         return Utils::ReturnCode::Success;
     }
 
+    /// @brief      获取文件大小
+    /// @param[in]  path 文件路径
+    /// @param[out] size 文件大小（字节）
+    /// @return     成功 Success；路径为空 InvalidParam；不存在 NotFound；
+    ///             不是普通文件 NotFile；其余文件系统错误按 ReturnCode 细分
+    Utils::ReturnCode fileSize(const std::string& path, std::size_t& size)
+    {
+        if (path.empty())
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+
+        const Utils::ReturnCode checkResult = isRegularFile(path);
+        if (checkResult != Utils::ReturnCode::Success)
+        {
+            return checkResult;
+        }
+
+        std::error_code ec;
+        const std::uintmax_t bytes = std::filesystem::file_size(path, ec);
+        if (ec)
+        {
+            return Utils::File::Detail::MapFsError(ec);
+        }
+        if (bytes > static_cast<std::uintmax_t>((std::numeric_limits<std::size_t>::max)()))
+        {
+            return Utils::ReturnCode::InvalidParam;
+        }
+        size = static_cast<std::size_t>(bytes);
+        return Utils::ReturnCode::Success;
+    }
+
     /// @brief      获取当前可执行文件所在目录
     /// @return     目录路径；获取失败返回空串
     /// @note       Windows 用 GetModuleFileNameA，Linux 用 /proc/self/exe

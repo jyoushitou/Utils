@@ -11,6 +11,7 @@
 
 #include "Detail.h"
 #include "File/Conn.h"
+#include "File/Input.h"
 #include "File/Stream.h"
 
 namespace Utils::File::Stream
@@ -18,8 +19,13 @@ namespace Utils::File::Stream
     struct LineCursor::Impl
     {
         std::ifstream in;          ///< 打开的文件流
+        std::string buffer;        ///< 缓冲模式下保存整个文件内容
+        std::size_t offset = 0;    ///< 缓冲模式下下一行的起始位置
         std::string path;          ///< 当前文件路径
         bool open = false;         ///< 是否已打开
+        bool buffered = false;     ///< 当前是否使用缓冲模式
+        BufferMode mode = BufferMode::Auto; ///< 缓冲模式（下次 open 生效）
+        std::size_t threshold = kDefaultBufferThreshold; ///< Auto 阈值
         std::size_t lineNumber = 0; ///< 已读行数 / 下一行行号
     };
 
@@ -56,10 +62,39 @@ namespace Utils::File::Stream
             return checkResult;
         }
 
-        impl_->in.open(path.c_str(), std::ios::binary);
-        if (!impl_->in)
+        std::size_t fileSize = 0;
+        const ReturnCode sizeResult = Utils::File::Conn::fileSize(path, fileSize);
+        if (sizeResult != ReturnCode::Success)
         {
-            return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
+            return sizeResult;
+        }
+
+        const bool useBuffer =
+            impl_->mode == BufferMode::Enabled ||
+            (impl_->mode == BufferMode::Auto && fileSize > impl_->threshold);
+        if (useBuffer)
+        {
+            std::string content;
+            const ReturnCode readResult = Utils::File::Input::readFile(path, content);
+            if (readResult != ReturnCode::Success)
+            {
+                return readResult;
+            }
+            impl_->in.clear();
+            impl_->buffer = std::move(content);
+            impl_->offset = 0;
+            impl_->buffered = true;
+        }
+        else
+        {
+            impl_->in.open(path.c_str(), std::ios::binary);
+            if (!impl_->in)
+            {
+                return Utils::File::Detail::MapFsError(std::error_code(errno, std::generic_category()));
+            }
+            impl_->buffer.clear();
+            impl_->offset = 0;
+            impl_->buffered = false;
         }
 
         impl_->path = path;
@@ -79,6 +114,36 @@ namespace Utils::File::Stream
         if (!impl_ || !impl_->open)
         {
             return ReturnCode::NotOpen;
+        }
+
+        if (impl_->buffered)
+        {
+            if (impl_->offset >= impl_->buffer.size())
+            {
+                return ReturnCode::EndOfFile;
+            }
+
+            std::size_t lineEnd = impl_->buffer.find('\n', impl_->offset);
+            std::size_t nextOffset = 0;
+            if (lineEnd == std::string::npos)
+            {
+                lineEnd = impl_->buffer.size();
+                nextOffset = lineEnd;
+            }
+            else
+            {
+                nextOffset = lineEnd + 1;
+            }
+
+            std::size_t length = lineEnd - impl_->offset;
+            if (length > 0 && impl_->buffer[impl_->offset + length - 1] == '\r')
+            {
+                --length;
+            }
+            line.assign(impl_->buffer, impl_->offset, length);
+            impl_->offset = nextOffset;
+            ++impl_->lineNumber;
+            return ReturnCode::Success;
         }
 
         std::string current;
@@ -109,6 +174,13 @@ namespace Utils::File::Stream
             return ReturnCode::NotOpen;
         }
 
+        if (impl_->buffered)
+        {
+            impl_->offset = 0;
+            impl_->lineNumber = 0;
+            return ReturnCode::Success;
+        }
+
         impl_->in.clear();
         impl_->in.seekg(0, std::ios::beg);
         if (!impl_->in)
@@ -131,8 +203,11 @@ namespace Utils::File::Stream
             impl_->in.close();
         }
         impl_->in.clear();
+        impl_->buffer.clear();
+        impl_->offset = 0;
         impl_->path.clear();
         impl_->open = false;
+        impl_->buffered = false;
         impl_->lineNumber = 0;
     }
 
@@ -153,5 +228,46 @@ namespace Utils::File::Stream
     {
         static const std::string empty;
         return impl_ ? impl_->path : empty;
+    }
+
+    /// @brief      设置缓冲模式
+    /// @param[in]  mode 缓冲模式
+    void LineCursor::setBufferMode(BufferMode mode) noexcept
+    {
+        if (impl_)
+        {
+            impl_->mode = mode;
+        }
+    }
+
+    /// @brief      获取缓冲模式
+    /// @return     当前缓冲模式
+    BufferMode LineCursor::bufferMode() const noexcept
+    {
+        return impl_ ? impl_->mode : BufferMode::Auto;
+    }
+
+    /// @brief      设置 Auto 模式缓冲阈值
+    /// @param[in]  bytes 阈值（字节）
+    void LineCursor::setBufferThreshold(std::size_t bytes) noexcept
+    {
+        if (impl_)
+        {
+            impl_->threshold = bytes;
+        }
+    }
+
+    /// @brief      获取 Auto 模式缓冲阈值
+    /// @return     阈值（字节）
+    std::size_t LineCursor::bufferThreshold() const noexcept
+    {
+        return impl_ ? impl_->threshold : kDefaultBufferThreshold;
+    }
+
+    /// @brief      当前是否以缓冲模式打开
+    /// @return     缓冲模式返回 true，否则返回 false
+    bool LineCursor::isBuffered() const noexcept
+    {
+        return impl_ && impl_->open && impl_->buffered;
     }
 } // namespace Utils::File::Stream

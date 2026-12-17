@@ -58,6 +58,14 @@ namespace Utils::File::Conn
     ///             参数为空 InvalidParam；其余文件系统错误按 ReturnCode 细分
     Utils_API Utils::ReturnCode isRegularFile(const std::string& path);
 
+    /// @brief      获取文件大小
+    /// @details    只对普通文件有效；跟随符号链接，返回字节数
+    /// @param[in]  path 文件路径
+    /// @param[out] size 文件大小（字节）；失败时不修改
+    /// @return     成功 Success；路径为空 InvalidParam；不存在 NotFound；
+    ///             不是普通文件 NotFile；其余文件系统错误按 ReturnCode 细分
+    Utils_API Utils::ReturnCode fileSize(const std::string& path, std::size_t& size);
+
     /// @brief      获取当前可执行文件所在目录
     /// @return     目录路径；获取失败返回空串
     Utils_API std::string executableDir();

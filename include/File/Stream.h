@@ -15,8 +15,20 @@
 
 namespace Utils::File::Stream
 {
+    /// @brief 游标缓冲模式
+    enum class BufferMode : unsigned int
+    {
+        Auto = 0,     ///< 文件大小超过阈值时自动缓冲
+        Enabled = 1,  ///< 强制把整个文件读入内存
+        Disabled = 2, ///< 强制流式读取（手动关闭自动缓冲）
+    };
+
+    /// @brief 默认自动缓冲阈值（64 KB）
+    inline constexpr std::size_t kDefaultBufferThreshold = 64 * 1024;
+
     /// @brief 流式行游标
-    /// @details 持有已打开的文件流，一行一行顺序读取；不依赖全局 map，也不重复从头扫描
+    /// @details 持有已打开的文件流，一行一行顺序读取；不依赖全局 map，也不重复从头扫描。
+    ///          支持自动缓冲、强制缓冲、强制流式三种模式
     class Utils_API LineCursor
     {
     public:
@@ -54,6 +66,28 @@ namespace Utils::File::Stream
 
         /// @brief      当前打开的文件路径
         const std::string& path() const noexcept;
+
+        /// @brief      设置缓冲模式
+        /// @details    默认 Auto；更改后在下一次 open() 时生效
+        /// @param[in]  mode 缓冲模式
+        Utils_API void setBufferMode(BufferMode mode) noexcept;
+
+        /// @brief      获取缓冲模式
+        /// @return     当前缓冲模式
+        Utils_API BufferMode bufferMode() const noexcept;
+
+        /// @brief      设置 Auto 模式的缓冲阈值
+        /// @details    文件大小严格大于该值时自动缓冲；默认 kDefaultBufferThreshold
+        /// @param[in]  bytes 阈值（字节）
+        Utils_API void setBufferThreshold(std::size_t bytes) noexcept;
+
+        /// @brief      获取 Auto 模式的缓冲阈值
+        /// @return     阈值（字节）
+        Utils_API std::size_t bufferThreshold() const noexcept;
+
+        /// @brief      当前是否以缓冲模式打开
+        /// @return     缓冲模式返回 true，流式模式或未打开返回 false
+        Utils_API bool isBuffered() const noexcept;
 
     private:
         struct Impl;
