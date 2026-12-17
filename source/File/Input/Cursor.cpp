@@ -48,17 +48,18 @@ namespace Utils::File::Input
         {
             return ReturnCode::InvalidParam;
         }
-
-        std::lock_guard<std::mutex> lock(g_cursorMutex);
-        const auto it = g_cursorPositions.find(path);
-        const std::size_t start = (it == g_cursorPositions.end()) ? 0 : it->second;
-
-        const ReturnCode result = readLines(path, start, count, lines);
-        if (result == ReturnCode::Success)
         {
-            g_cursorPositions[path] = start + lines.size(); // 自动推进游标
+            std::lock_guard<std::mutex> lock(g_cursorMutex);
+            const auto it = g_cursorPositions.find(path);
+            const std::size_t start = (it == g_cursorPositions.end()) ? 0 : it->second;
+
+            const ReturnCode result = readLines(path, start, count, lines);
+            if (result == ReturnCode::Success)
+            {
+                g_cursorPositions[path] = start + lines.size(); // 自动推进游标
+            }
+            return result;
         }
-        return result;
     }
 
     /// @brief      从当前游标自动继续读取若干行，直接返回行列表
