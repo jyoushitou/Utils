@@ -21,6 +21,7 @@ namespace Utils::File::Input
         std::mutex g_cursorMutex;
         /// @brief 路径 → 当前行号（0 基）
         std::unordered_map<std::string, std::size_t> g_cursorPositions;
+
     } // namespace
 
     /// @brief      从游标位置读取若干行（0 基）
@@ -50,10 +51,7 @@ namespace Utils::File::Input
         }
         {
             std::lock_guard<std::mutex> lock(g_cursorMutex);
-            
-            //获取当前游标位置
-            const auto it = g_cursorPositions.find(path);
-            const std::size_t start = (it == g_cursorPositions.end()) ? 0 : it->second;
+            const std::size_t start = cursorPosition(path);
 
             const ReturnCode result = readLines(path, start, count, lines);
             if (result == ReturnCode::Success)
@@ -80,7 +78,6 @@ namespace Utils::File::Input
     /// @return     当前行号；从未读取过返回 0
     std::size_t cursorPosition(const std::string& path)
     {
-        std::lock_guard<std::mutex> lock(g_cursorMutex);
         const auto it = g_cursorPositions.find(path);
         return (it == g_cursorPositions.end()) ? 0 : it->second;
     }

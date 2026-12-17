@@ -42,6 +42,7 @@ namespace Utils::File::Input
     /// @brief      获取当前游标位置（0 基）
     /// @param[in]  path 文件路径
     /// @return     当前行号；从未读取过返回 0
+    /// @note       只读查询，不加锁；与其他线程的 readLines/resetCursor 并发时需由调用方同步
     Utils_API std::size_t cursorPosition(const std::string& path);
 
     /// @brief      重置单个文件的游标
