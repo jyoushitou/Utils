@@ -29,7 +29,9 @@ namespace Utils::File::Input
             return openResult;
         }
 
+        //从in中直接获取原始字节
         content.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+        
         if (in.bad())
         {
             return Detail::MapLastError();
