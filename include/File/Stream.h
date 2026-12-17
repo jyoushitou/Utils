@@ -26,6 +26,15 @@ namespace Utils::File::Stream
     /// @brief 默认自动缓冲阈值（64 KB）
     inline constexpr std::size_t kDefaultBufferThreshold = 64 * 1024;
 
+    /// @brief      设置默认自动缓冲阈值
+    /// @details    影响此后新构造的游标；已构造的游标保持自己的阈值
+    /// @param[in]  bytes 阈值（字节）
+    Utils_API void setDefaultBufferThreshold(std::size_t bytes) noexcept;
+
+    /// @brief      获取默认自动缓冲阈值
+    /// @return     当前默认阈值（字节）
+    Utils_API std::size_t defaultBufferThreshold() noexcept;
+
     /// @brief 流式行游标
     /// @details 持有已打开的文件流，一行一行顺序读取；不依赖全局 map，也不重复从头扫描。
     ///          支持自动缓冲、强制缓冲、强制流式三种模式
@@ -77,7 +86,8 @@ namespace Utils::File::Stream
         Utils_API BufferMode bufferMode() const noexcept;
 
         /// @brief      设置 Auto 模式的缓冲阈值
-        /// @details    文件大小严格大于该值时自动缓冲；默认 kDefaultBufferThreshold
+        /// @details    文件大小严格大于该值时自动缓冲；初始值取创建时的默认阈值，
+        ///             可用本函数针对单个游标特化覆盖
         /// @param[in]  bytes 阈值（字节）
         Utils_API void setBufferThreshold(std::size_t bytes) noexcept;
 

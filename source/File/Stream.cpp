@@ -5,6 +5,7 @@
 /// @copyright   Copyright (c) 2026
 
 #include <cerrno>
+#include <atomic>
 #include <fstream>
 #include <system_error>
 #include <utility>
@@ -17,6 +18,30 @@
 
 namespace Utils::File::Stream
 {
+    namespace
+    {
+        /// @brief 全局默认自动缓冲阈值
+        std::atomic<std::size_t>& DefaultBufferThresholdRef()
+        {
+            static std::atomic<std::size_t> threshold{kDefaultBufferThreshold};
+            return threshold;
+        }
+    } // namespace
+
+    /// @brief      设置默认自动缓冲阈值
+    /// @param[in]  bytes 阈值（字节）
+    void setDefaultBufferThreshold(std::size_t bytes) noexcept
+    {
+        DefaultBufferThresholdRef().store(bytes, std::memory_order_relaxed);
+    }
+
+    /// @brief      获取默认自动缓冲阈值
+    /// @return     当前默认阈值（字节）
+    std::size_t defaultBufferThreshold() noexcept
+    {
+        return DefaultBufferThresholdRef().load(std::memory_order_relaxed);
+    }
+
     struct LineCursor::Impl
     {
         std::ifstream in;          ///< 打开的文件流
@@ -33,6 +58,7 @@ namespace Utils::File::Stream
     /// @brief 构造
     LineCursor::LineCursor() : impl_(std::make_unique<Impl>())
     {
+        impl_->threshold = defaultBufferThreshold();
     }
 
     /// @brief 析构
