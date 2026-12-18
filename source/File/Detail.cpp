@@ -204,18 +204,20 @@ namespace Utils::File::Conn
             try
             {
                 LogState& state = GetLogState();
-                // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
-                std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
-                // 判断是否拿到锁了
-                if (!lock.owns_lock())
                 {
-                    return;
-                }
+                    // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
+                    std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
+                    // 判断是否拿到锁了
+                    if (!lock.owns_lock())
+                    {
+                        return;
+                    }
 
-                FlushBufferLocked(state);
-                if (state.file.is_open())
-                {
-                    state.file.flush();
+                    FlushBufferLocked(state);
+                    if (state.file.is_open())
+                    {
+                        state.file.flush();
+                    }
                 }
             }
             catch (...)
