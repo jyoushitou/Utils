@@ -54,6 +54,7 @@ Utils/
 │  ├─ Out.h                    # 输出模块总入口（包含下面几组）
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
+│  │  ├─ Color.h               # 控制台输出颜色：ConsoleColor / 按日志级别配色
 │  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
 │  │  ├─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
 │  │  └─ Log/                  # 日志文件与字段开关
@@ -99,6 +100,7 @@ Utils/
 │  │  └─ Detail.h              # 文件模块内部接口（不安装）
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
+│  │  ├─ Color.cpp             # 控制台输出颜色实现
 │  │  ├─ Debug.cpp             # 调试输出
 │  │  ├─ Release.cpp           # 普通输出
 │  │  ├─ OutInternal.h         # 输出模块内部接口（不安装）
@@ -217,7 +219,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Dir.h`、`File/Query.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Dir.h`、`File/Query.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -679,7 +681,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 

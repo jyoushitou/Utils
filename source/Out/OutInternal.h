@@ -2,6 +2,7 @@
 
 #include <string>
 
+#include "Out/Color.h"
 #include "Out/Log/LogLevel.h"
 #include "ReturnCode.h"
 
@@ -32,4 +33,10 @@ namespace Utils::Out::Conn::Detail
 
     /// @brief 日志队列是否开启
     bool queueEnabled() noexcept;
+
+    /// @brief 当前输出流是否可以使用颜色
+    bool consoleColorAvailable(bool toStderr) noexcept;
+
+    /// @brief 获取颜色对应的 ANSI 转义序列
+    const char* consoleColorCode(Utils::Out::Color::ConsoleColor color) noexcept;
 } // namespace Utils::Out::Conn::Detail

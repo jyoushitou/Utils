@@ -33,6 +33,7 @@
 #include "File/Conn.h"
 #include "Out/Log/Log.h"
 #include "Out/Conn.h"
+#include "Out/Color.h"
 #include "Out/Log/Field.h"
 #include "OutInternal.h"
 #include "ServiceID.h"
@@ -195,8 +196,19 @@ namespace Utils::Out::Conn
         void WriteConsoleLine(const std::string& line, LogLevel level)
         {
             std::ostream& out = (level == LogLevel::Error) ? std::cerr : std::cout;
+            const Utils::Out::Color::ConsoleColor color = Utils::Out::Color::logLevelColor(level);
+            const bool useColor = color != Utils::Out::Color::ConsoleColor::Default &&
+                                  Detail::consoleColorAvailable(level == LogLevel::Error);
+            if (useColor)
+            {
+                out << Detail::consoleColorCode(color);
+            }
             out.write(line.data(), static_cast<std::streamsize>(line.size()));
             out.put('\n');
+            if (useColor)
+            {
+                out << Detail::consoleColorCode(Utils::Out::Color::ConsoleColor::Default);
+            }
 
             // 终端逐行刷新保证可见；调试构建即使重定向也逐行刷新
             if (level == LogLevel::Error || kDebugBuild || ConsoleIsTerminal())
