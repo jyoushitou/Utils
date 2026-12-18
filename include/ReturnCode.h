@@ -36,7 +36,8 @@ namespace Utils
         Busy = 62,             ///< 服务繁忙、限流
         TimeParseFail = 63,    ///< 时间字符串解析失败
         TimeUnitInvalid = 64,  ///< 时间单位非法
-        TimeOverflow = 65      ///< 时间计算或单位换算溢出
+        TimeOverflow = 65,     ///< 时间计算或单位换算溢出
+        NotChecked = 66        ///< 尚未检查/尚未初始化
     };
 
 } // namespace Utils

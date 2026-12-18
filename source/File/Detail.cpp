@@ -36,7 +36,7 @@ namespace Utils::File::Conn
             std::string filePath;          ///< 当前日志文件完整路径
             std::string dir;               ///< 当前日志目录（用于感知 setLogsDir 变更）
             std::string fileDate;          ///< 当前文件对应的日期，用于跨天自动换文件
-            bool dirReady = false;         ///< 目录是否已创建（避免每条日志都 create_directories）
+            ReturnCode dirStatus = ReturnCode::NotChecked; ///< 目录状态：NotChecked 未检查，Success 已就绪，其他为失败原因
             std::string buffer;            ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
             std::size_t bufferedBytes = 0; ///< 缓冲区当前字节数
             std::size_t pendingLines = 0;  ///< 缓冲区当前行数
@@ -54,6 +54,7 @@ namespace Utils::File::Conn
         };
 
         /// @brief 取日志状态的全局对象
+        /// @return 返回全局的静态日志结构变量
         LogState& GetLogState()
         {
             static LogState state;
@@ -96,18 +97,22 @@ namespace Utils::File::Conn
                 state.dir = logsdir;
                 state.filePath.clear();
                 state.fileDate.clear();
-                state.dirReady = false;
+                state.dirStatus = ReturnCode::NotChecked;
                 if (state.file.is_open())
                 {
                     state.file.close();
                 }
             }
 
-            if (!state.dirReady)
+            if (state.dirStatus != ReturnCode::Success)
             {
                 std::error_code ec;
                 std::filesystem::create_directories(state.dir, ec);
-                state.dirReady = true; // 创建失败也标记，避免每条日志都重试一次昂贵的系统调用
+                state.dirStatus = ec ? Utils::File::Detail::MapFsError(ec) : ReturnCode::Success;
+            }
+            if (state.dirStatus != ReturnCode::Success)
+            {
+                return false; // 目录创建失败，保留失败返回码，下次日志再重试
             }
 
             const std::string date = Time::getNowDay();
@@ -198,7 +203,7 @@ namespace Utils::File::Conn
                 LogState& state = GetLogState();
                 // 崩溃线程可能正持有日志锁：用 try_lock，拿不到就放弃，绝不能在这里死锁
                 std::unique_lock<std::shared_mutex> lock(state.mtx, std::try_to_lock);
-                //判断是否拿到锁了
+                // 判断是否拿到锁了
                 if (!lock.owns_lock())
                 {
                     return;
@@ -236,7 +241,7 @@ namespace Utils::File::Conn
             state.dir.clear(); // 清空后，下一次写日志会重新建目录/重开文件
             state.filePath.clear();
             state.fileDate.clear();
-            state.dirReady = false;
+            state.dirStatus = ReturnCode::NotChecked;
             if (state.file.is_open())
             {
                 state.file.close();
