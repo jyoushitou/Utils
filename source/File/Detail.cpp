@@ -161,10 +161,10 @@ namespace Utils::File::Conn
             // 落盘条件：
             //   1) ERROR 等强制落盘
             //   2) 缓冲区达到 logBufferBytes
-            //   3) 攒满 128 行
-            constexpr std::size_t kFlushEveryLines = 128;
+            //   3) 攒满 lineFull 行
             const bool bufferFull = (state.bufferedBytes >= logBufferBytes);
-            if (forceFlush || bufferFull || state.pendingLines >= kFlushEveryLines)
+            const bool lineFull = (logFlushEveryLines != 0 && state.pendingLines >= logFlushEveryLines);
+            if (forceFlush || bufferFull || lineFull)
             {
                 FlushBufferLocked(state);
             }
@@ -228,6 +228,15 @@ namespace Utils::File::Conn
             LogState& state = GetLogState();
             std::unique_lock<std::shared_mutex> lock(state.mtx); // 与写日志线程同步
             logBufferBytes = bytes;
+        }
+
+        /// @brief 设置按行数触发落盘的阈值（内部）
+        /// @param[in] lines 行数；0 表示关闭
+        void setLogFlushEveryLines(std::size_t lines)
+        {
+            LogState& state = GetLogState();
+            std::unique_lock<std::shared_mutex> lock(state.mtx); // 与写日志线程同步
+            logFlushEveryLines = lines;
         }
 
         /// @brief 切换日志目录（内部）

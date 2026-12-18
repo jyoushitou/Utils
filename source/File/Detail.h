@@ -30,6 +30,9 @@ namespace Utils::File::Conn::Detail
     /// @brief 设置写缓冲区大小（字节）
     void setLogBufferBytes(std::size_t bytes);
 
+    /// @brief 设置按行数触发落盘的阈值
+    void setLogFlushEveryLines(std::size_t lines);
+
     /// @brief 切换日志目录（清空状态，下次写入时按新目录重开）
     void setLogsDir(const std::string& dir);
 

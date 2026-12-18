@@ -29,12 +29,23 @@ namespace Utils::File::Conn
     ///             设为 0 表示不缓冲（每行直接写文件）
     inline std::size_t logBufferBytes = 64 * 1024;
 
+    /// @brief      日志缓冲区按行数触发落盘的阈值
+    /// @details    默认 128 行；设为 0 表示不按行数触发
+    /// @note       与 logBufferBytes 一样，建议通过 setLogsFlushEveryLines 修改以保持线程安全
+    inline std::size_t logFlushEveryLines = 128;
+
     /// @brief      设置日志写缓冲区大小
     /// @details    logBufferLen 以 KB 为单位，换算为字节后更新缓冲阈值
     /// @param[in]  logBufferLen 写缓冲区大小，单位 KB，默认 64
     /// @return     成功 Success；传入 0 或换算后溢出返回 InvalidParam
     /// @note       仅 Release 生效；Debug 构建仍逐行直写
     Utils_API Utils::ReturnCode setLogsBufferLength(std::size_t logBufferLen = 64);
+
+    /// @brief      设置日志按行数触发落盘的阈值
+    /// @details    缓冲区攒满该行数时落盘；设为 0 表示关闭按行数触发
+    /// @param[in]  lines 行数，默认 128
+    /// @return     成功 Success
+    Utils_API Utils::ReturnCode setLogsFlushEveryLines(std::size_t lines = 128);
 
     /// @brief      设置自定义的日志文件目录
     /// @details    修改日志文件存放目录；会关闭当前日志文件，下次写入时按新目录重开

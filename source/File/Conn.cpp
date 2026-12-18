@@ -38,6 +38,15 @@ namespace Utils::File::Conn
         return Utils::ReturnCode::Success;
     }
 
+    /// @brief      设置日志按行数触发落盘的阈值
+    /// @param[in]  lines 行数；0 表示关闭按行数触发
+    /// @return     成功 Success
+    Utils::ReturnCode setLogsFlushEveryLines(std::size_t lines)
+    {
+        Detail::setLogFlushEveryLines(lines);
+        return Utils::ReturnCode::Success;
+    }
+
     /// @brief      设置自定义的日志文件目录
     /// @param[in]  dir 日志目录路径
     /// @return     成功 Success；路径为空/非法 InvalidParam；权限不足 PermissionDenied；
