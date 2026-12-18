@@ -14,10 +14,12 @@ namespace Utils::Out::Log
 {
     /// @brief      写入日志
     /// @details    把消息原样追加到当天日志文件（不加时间戳/前缀；要格式化请用 Utils::Out::Release::outMsg）
+    /// @note       与格式化日志共用输出队列，保证调用顺序
     /// @param[in]  msg 日志内容
     Utils_API void outLog(const std::string msg);
 
     /// @brief      立即把日志缓冲区刷入文件
+    /// @details    会先等待输出队列排空，再刷新文件缓冲
     Utils_API void flushLog();
 
     /// @brief      内部接口：把一整行追加到日志文件

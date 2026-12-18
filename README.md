@@ -1,4 +1,4 @@
-# Utils
+﻿# Utils
 
 通用的 C++ 工具库，提供 **I/O 输出、文件读写、时间处理与程序优雅退出** 等基础设施，供上位项目直接复用。
 
@@ -522,6 +522,24 @@ if (Utils::Out::Conn::logFieldEnabled(LogField::Time))
 
 可用字段：`Time`、`Service`、`Level`、`Thread`、`Message`，以及组合 `All` / `None`。
 `Message` 关闭时只输出前缀；`None` 时输出空行。字段开关是原子的，可在运行期间随时调整。
+
+### 异步输出队列
+
+默认开启 FIFO 输出队列：日志组装完成后入队，由单个后台线程按入队顺序写控制台和日志文件。
+调用线程只承担格式化与入队，不再等待终端或文件 IO，适合瞬间超高并发日志。
+
+```cpp
+Utils::Out::Conn::logQueueEnabled();          // 默认 true
+Utils::Out::Conn::setLogQueueEnabled(false);  // 同步等待：每条日志处理完才返回
+Utils::Out::Conn::setLogQueueEnabled(true);   // 恢复异步
+Utils::Out::Conn::flush();                    // 等待队列排空并把日志文件刷盘
+```
+
+- `Out::Release::out*` 与 `Out::Log::outLog` 共用同一个队列，保证相互之间的调用顺序
+- `flush()` / `Out::Log::flushLog()` 会等待队列排空后再刷新文件缓冲
+- `gracefulShutdown()` 会先 flush 再关闭日志文件
+- `flushOnCrash()` 只做文件缓冲尽力落盘，不等待队列排空
+- 队列当前不设容量上限；极端写入速度持续高于消费速度时内存会增长
 
 ### 并发与性能设计
 

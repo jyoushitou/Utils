@@ -17,4 +17,19 @@ namespace Utils::Out::Conn::Detail
 
     /// @brief 本库是否以调试模式构建
     bool isDebugBuild() noexcept;
+
+    /// @brief 入队一行输出
+    /// @param[in] line       完整行文本
+    /// @param[in] level      日志级别
+    /// @param[in] toConsole  是否同时写控制台
+    /// @param[in] forceFlush 是否强制刷新日志文件
+    /// @param[in] wait       是否等待该行处理完成
+    /// @return 入队成功 Success；队列已停止 Busy
+    ReturnCode enqueueOutput(std::string line, LogLevel level, bool toConsole, bool forceFlush, bool wait);
+
+    /// @brief 等待当前队列中的任务全部处理完成
+    void flushOutputQueue();
+
+    /// @brief 日志队列是否开启
+    bool queueEnabled() noexcept;
 } // namespace Utils::Out::Conn::Detail

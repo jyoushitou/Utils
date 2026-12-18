@@ -33,4 +33,15 @@ namespace Utils::Out::Conn
 
     /// @brief      立即把日志刷入磁盘（等价于 File::Out::flushLog()）
     Utils_API void flush();
+
+    /// @brief      开关异步日志队列
+    /// @details    true 时日志先入队，由后台线程按 FIFO 写控制台和文件（默认）；
+    ///             false 时每条日志会等待后台线程处理完成后再返回，便于需要即时可见的场景
+    /// @param[in]  enabled true 开启队列，false 关闭队列
+    /// @note       无论开关状态，输出顺序均由队列保证；outLog 等直接写入也会走同一队列
+    Utils_API void setLogQueueEnabled(bool enabled);
+
+    /// @brief      异步日志队列是否开启
+    /// @return     开启返回 true，关闭返回 false
+    Utils_API bool logQueueEnabled();
 } // namespace Utils::Out::Conn

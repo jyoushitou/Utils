@@ -6,14 +6,18 @@
 
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdio>
+#include <cstdint>
 #include <ctime>
+#include <deque>
 #include <functional>
 #include <iostream>
 #include <mutex>
 #include <string>
 #include <thread>
+#include <utility>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -26,6 +30,7 @@
 #endif
 
 #include "File/Out.h"
+#include "File/Conn.h"
 #include "Out/Log/Log.h"
 #include "Out/Conn.h"
 #include "Out/Log/Field.h"
@@ -57,6 +62,13 @@ namespace Utils::Out::Conn
 
         /// @brief 控制台输出开关
         std::atomic<bool>& ConsoleEnabledRef()
+        {
+            static std::atomic<bool> enabled{true};
+            return enabled;
+        }
+
+        /// @brief 异步日志队列开关
+        std::atomic<bool>& QueueEnabledRef()
         {
             static std::atomic<bool> enabled{true};
             return enabled;
@@ -193,7 +205,152 @@ namespace Utils::Out::Conn
             }
         }
 
-        /// @brief 统一出口：级别过滤 → 组装 → 控制台 + 文件（两个接收端各自加锁）
+        /// @brief 输出队列项
+        struct OutputItem
+        {
+            std::string line;              ///< 完整行文本
+            LogLevel level = LogLevel::Info; ///< 日志级别（决定输出流和刷盘）
+            bool toConsole = false;        ///< 是否写控制台
+            bool forceFlush = false;       ///< 是否强制刷新日志文件
+        };
+
+        /// @brief 单消费者 FIFO 输出队列
+        /// @details 生产者只做入队；后台线程按入队顺序写控制台和日志文件
+        class OutputQueue
+        {
+        public:
+            OutputQueue() : worker_([this]() { Run(); })
+            {
+            }
+
+            ~OutputQueue()
+            {
+                Shutdown();
+            }
+
+            OutputQueue(const OutputQueue&) = delete;
+            OutputQueue& operator=(const OutputQueue&) = delete;
+
+            /// @brief 入队一行输出
+            ReturnCode Enqueue(std::string line, LogLevel level, bool toConsole, bool forceFlush, bool wait)
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                if (stopping_)
+                {
+                    return ReturnCode::Busy;
+                }
+
+                queue_.push_back(OutputItem{std::move(line), level, toConsole, forceFlush});
+                const std::uint64_t sequence = ++nextSequence_;
+                condition_.notify_one();
+
+                if (wait)
+                {
+                    condition_.wait(lock, [this, sequence]() { return processedSequence_ >= sequence; });
+                }
+                return ReturnCode::Success;
+            }
+
+            /// @brief 等待当前已入队任务全部处理完成
+            void Flush()
+            {
+                std::unique_lock<std::mutex> lock(mutex_);
+                const std::uint64_t target = nextSequence_;
+                condition_.wait(lock, [this, target]() { return processedSequence_ >= target; });
+            }
+
+            /// @brief 停止后台线程（先处理完剩余任务）
+            void Shutdown() noexcept
+            {
+                {
+                    std::lock_guard<std::mutex> lock(mutex_);
+                    if (stopping_)
+                    {
+                        return;
+                    }
+                    stopping_ = true;
+                }
+                condition_.notify_all();
+                if (worker_.joinable())
+                {
+                    if (worker_.get_id() == std::this_thread::get_id())
+                    {
+                        worker_.detach();
+                    }
+                    else
+                    {
+                        worker_.join();
+                    }
+                }
+            }
+
+        private:
+            /// @brief 后台线程入口
+            void Run()
+            {
+                for (;;)
+                {
+                    OutputItem item;
+                    {
+                        std::unique_lock<std::mutex> lock(mutex_);
+                        condition_.wait(lock, [this]() { return stopping_ || !queue_.empty(); });
+                        if (queue_.empty())
+                        {
+                            if (stopping_)
+                            {
+                                return;
+                            }
+                            continue;
+                        }
+                        item = std::move(queue_.front());
+                        queue_.pop_front();
+                    }
+
+                    try
+                    {
+                        if (item.toConsole)
+                        {
+                            std::lock_guard<std::mutex> consoleLock(ConsoleMutexRef());
+                            WriteConsoleLine(item.line, item.level);
+                        }
+                        Log::appendLogLine(item.line, item.forceFlush);
+                    }
+                    catch (...)
+                    {
+                        // 后台线程不允许异常逃逸
+                    }
+
+                    {
+                        std::lock_guard<std::mutex> lock(mutex_);
+                        ++processedSequence_;
+                    }
+                    condition_.notify_all();
+                }
+            }
+
+            std::mutex mutex_;                  ///< 保护队列与序号
+            std::condition_variable condition_; ///< 队列唤醒/等待
+            std::deque<OutputItem> queue_;      ///< FIFO 队列
+            std::uint64_t nextSequence_ = 0;    ///< 下一个入队序号
+            std::uint64_t processedSequence_ = 0; ///< 已完成处理的序号
+            bool stopping_ = false;             ///< 是否正在停止
+            std::thread worker_;                ///< 后台消费线程
+        };
+
+        /// @brief 获取全局输出队列
+        /// @details 先初始化 File 日志状态，保证静态析构顺序：队列先于 File 状态析构
+        OutputQueue& GetOutputQueue()
+        {
+            static const bool fileStateReady = []() {
+                (void)Utils::File::Conn::currentLogFile();
+                return true;
+            }();
+            (void)fileStateReady;
+            static OutputQueue queue;
+            return queue;
+        }
+
+        /// @brief 统一出口：级别过滤 → 组装 → 入队
         ReturnCode Emit(LogLevel level, const std::string& msg)
         {
             if (static_cast<int>(level) < LogLevelRef().load(std::memory_order_relaxed))
@@ -202,16 +359,9 @@ namespace Utils::Out::Conn
             }
 
             const std::string line = BuildLogLine(level, msg);
-
-            if (ConsoleEnabledRef().load(std::memory_order_relaxed))
-            {
-                std::lock_guard<std::mutex> consoleLock(ConsoleMutexRef()); // 整行原子写控制台
-                WriteConsoleLine(line, level);
-            }
-
-            // 日志文件由 Utils::File 模块负责：内部持有自己的读写锁，将整行写入file
-            Log::appendLogLine(line, level == LogLevel::Error);
-            return ReturnCode::Success;
+            const bool toConsole = ConsoleEnabledRef().load(std::memory_order_relaxed);
+            const bool wait = !QueueEnabledRef().load(std::memory_order_relaxed);
+            return GetOutputQueue().Enqueue(line, level, toConsole, level == LogLevel::Error, wait);
         }
     } // namespace
 
@@ -233,6 +383,24 @@ namespace Utils::Out::Conn
         bool isDebugBuild() noexcept
         {
             return kDebugBuild;
+        }
+
+        /// @brief 入队一行输出
+        ReturnCode enqueueOutput(std::string line, LogLevel level, bool toConsole, bool forceFlush, bool wait)
+        {
+            return GetOutputQueue().Enqueue(std::move(line), level, toConsole, forceFlush, wait);
+        }
+
+        /// @brief 等待当前队列中的任务全部处理完成
+        void flushOutputQueue()
+        {
+            GetOutputQueue().Flush();
+        }
+
+        /// @brief 日志队列是否开启
+        bool queueEnabled() noexcept
+        {
+            return QueueEnabledRef().load(std::memory_order_relaxed);
         }
     } // namespace Detail
 
@@ -265,5 +433,19 @@ namespace Utils::Out::Conn
     void flush()
     {
         Log::flushLog();
+    }
+
+    /// @brief      开关异步日志队列
+    /// @param[in]  enabled true 开启队列，false 关闭队列
+    void setLogQueueEnabled(bool enabled)
+    {
+        QueueEnabledRef().store(enabled, std::memory_order_relaxed);
+    }
+
+    /// @brief      异步日志队列是否开启
+    /// @return     开启返回 true，关闭返回 false
+    bool logQueueEnabled()
+    {
+        return QueueEnabledRef().load(std::memory_order_relaxed);
     }
 } // namespace Utils::Out::Conn

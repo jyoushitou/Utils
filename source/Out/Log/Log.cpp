@@ -7,6 +7,7 @@
 #include <string>
 
 #include "../../File/Detail.h"
+#include "../OutInternal.h"
 #include "Out/Log/Log.h"
 
 namespace Utils::Out::Log
@@ -15,12 +16,14 @@ namespace Utils::Out::Log
     /// @param[in]  msg 日志内容
     void outLog(const std::string msg)
     {
-        File::Conn::Detail::appendLine(msg, false);
+        const bool wait = !Utils::Out::Conn::Detail::queueEnabled();
+        (void)Utils::Out::Conn::Detail::enqueueOutput(msg, LogLevel::Info, false, false, wait);
     }
 
     /// @brief      立即把日志缓冲区刷入文件
     void flushLog()
     {
+        Utils::Out::Conn::Detail::flushOutputQueue();
         File::Conn::Detail::flush();
     }
 
