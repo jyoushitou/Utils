@@ -32,11 +32,12 @@ namespace Utils::File::Conn
         /// @details 用 shared_mutex 保护：写日志取独占锁，查询/落盘取共享或独占锁
         struct LogState
         {
-            std::shared_mutex mtx;         ///< 读写锁：写日志独占，读状态可共享
-            std::string filePath;          ///< 当前日志文件完整路径
-            std::string dir;               ///< 当前日志目录（用于感知 setLogsDir 变更）
-            std::string fileDate;          ///< 当前文件对应的日期，用于跨天自动换文件
-            ReturnCode dirStatus = ReturnCode::NotChecked; ///< 目录状态：NotChecked 未检查，Success 已就绪，其他为失败原因
+            std::shared_mutex mtx; ///< 读写锁：写日志独占，读状态可共享
+            std::string filePath;  ///< 当前日志文件完整路径
+            std::string dir;       ///< 当前日志目录（用于感知 setLogsDir 变更）
+            std::string fileDate;  ///< 当前文件对应的日期，用于跨天自动换文件
+            ReturnCode dirStatus =
+                ReturnCode::NotChecked;    ///< 目录状态：NotChecked 未检查，Success 已就绪，其他为失败原因
             std::string buffer;            ///< 待写入文件的内容：攒批后一次 write，减少 I/O 次数
             std::size_t bufferedBytes = 0; ///< 缓冲区当前字节数
             std::size_t pendingLines = 0;  ///< 缓冲区当前行数
@@ -179,8 +180,10 @@ namespace Utils::File::Conn
         void appendLine(const std::string& line, bool forceFlush)
         {
             LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            AppendLogLineLocked(state, line, forceFlush);
+            {
+                std::unique_lock<std::shared_mutex> lock(state.mtx);
+                AppendLogLineLocked(state, line, forceFlush);
+            }
         }
 
         /// @brief 刷出内存缓冲与文件缓冲（内部）
