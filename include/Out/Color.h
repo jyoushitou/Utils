@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <string_view>
+
 #include "Out/Log/LogLevel.h"
 #include "UtilsExport.h"
 
@@ -54,4 +56,12 @@ namespace Utils::Out::Color
     /// @brief      控制台颜色是否启用
     /// @return     启用返回 true
     Utils_API bool enabled();
+
+    /// @brief      直接向控制台输出带颜色的文本
+    /// @details    不经过日志队列，也不写日志文件；仅在终端且颜色启用时加颜色码，
+    ///             重定向到文件/管道时输出原文
+    /// @param[in]  text     待输出文本
+    /// @param[in]  color    颜色
+    /// @param[in]  toStderr true 写 stderr，false 写 stdout
+    Utils_API void writeColored(std::string_view text, ConsoleColor color, bool toStderr = false) noexcept;
 } // namespace Utils::Out::Color

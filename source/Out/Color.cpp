@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <string_view>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -186,3 +187,27 @@ namespace Utils::Out::Conn::Detail
         }
     }
 } // namespace Utils::Out::Conn::Detail
+
+namespace Utils::Out::Color
+{
+    /// @brief      直接向控制台输出带颜色的文本
+    /// @param[in]  text     待输出文本
+    /// @param[in]  color    颜色
+    /// @param[in]  toStderr true 写 stderr，false 写 stdout
+    void writeColored(std::string_view text, ConsoleColor color, bool toStderr) noexcept
+    {
+        std::FILE* stream = toStderr ? stderr : stdout;
+        const bool useColor = color != ConsoleColor::Default &&
+                              Utils::Out::Conn::Detail::consoleColorAvailable(toStderr);
+        if (useColor)
+        {
+            std::fputs(Utils::Out::Conn::Detail::consoleColorCode(color), stream);
+        }
+        std::fwrite(text.data(), 1, text.size(), stream);
+        if (useColor)
+        {
+            std::fputs(Utils::Out::Conn::Detail::consoleColorCode(ConsoleColor::Default), stream);
+        }
+        std::fflush(stream);
+    }
+} // namespace Utils::Out::Color
