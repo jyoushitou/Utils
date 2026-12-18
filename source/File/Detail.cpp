@@ -190,11 +190,11 @@ namespace Utils::File::Conn
         void flush()
         {
             LogState& state = GetLogState();
-            std::unique_lock<std::shared_mutex> lock(state.mtx);
-            FlushBufferLocked(state);
-            if (state.file.is_open())
             {
-                state.file.flush();
+                std::unique_lock<std::shared_mutex> lock(state.mtx);
+                FlushBufferLocked(state);
+                if (state.file.is_open())
+                    state.file.flush();
             }
         }
 
