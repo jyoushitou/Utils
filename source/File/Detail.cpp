@@ -224,7 +224,7 @@ namespace Utils::File::Conn
             catch (...)
             {
                 // 崩溃路径上不允许再抛出任何异常；只写控制台，不再走日志队列/文件
-                std::fputs("[Utils] 日志刷盘异常\n", stderr);
+                std::fputs("[Utils]ERROR!ERROR!'\n'日志刷盘异常\n", stderr);
             }
         }
 
