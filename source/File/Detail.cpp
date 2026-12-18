@@ -12,6 +12,18 @@
 #include <shared_mutex>
 #include <string>
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <unistd.h>
+#endif
+
 #include "Detail.h"
 #include "File/Conn.h"
 #include "Utils.h"
@@ -20,6 +32,42 @@ namespace Utils::File::Conn
 {
     namespace
     {
+        /// @brief 崩溃路径向控制台输出醒目的错误信息
+        /// @details 红色加粗；不经过日志队列，也不写日志文件
+        void ReportFlushExceptionToConsole() noexcept
+        {
+            const char* const message = "\n"
+                                        "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n"
+                                        "[Utils] 日志刷盘异常\n"
+                                        "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!\n\n";
+#ifdef _WIN32
+            HANDLE handle = GetStdHandle(STD_ERROR_HANDLE);
+            CONSOLE_SCREEN_BUFFER_INFO info{};
+            const bool console = handle != INVALID_HANDLE_VALUE && GetConsoleScreenBufferInfo(handle, &info) != 0;
+            if (console)
+            {
+                SetConsoleTextAttribute(handle, FOREGROUND_RED | FOREGROUND_INTENSITY);
+            }
+            std::fputs(message, stderr);
+            if (console)
+            {
+                SetConsoleTextAttribute(handle, info.wAttributes);
+            }
+#else
+            const bool terminal = isatty(STDERR_FILENO) != 0;
+            if (terminal)
+            {
+                std::fputs("\x1b[1;31m", stderr);
+            }
+            std::fputs(message, stderr);
+            if (terminal)
+            {
+                std::fputs("\x1b[0m", stderr);
+            }
+#endif
+            std::fflush(stderr);
+        }
+
         /// @brief 本库是否以调试模式构建
         /// @details 与日志引擎保持一致：Debug 不进缓冲区，逐行直写；Release 攒批
         constexpr bool kDebugBuild =
@@ -224,7 +272,7 @@ namespace Utils::File::Conn
             catch (...)
             {
                 // 崩溃路径上不允许再抛出任何异常；只写控制台，不再走日志队列/文件
-                std::fputs("[Utils]ERROR!ERROR!'\n'日志刷盘异常\n", stderr);
+                ReportFlushExceptionToConsole();
             }
         }
 
