@@ -15,10 +15,10 @@
 
 #include "File/Conn.h"
 #include "File/Find.h"
-#include "File/Input.h"
+#include "File/Input/Input.h"
 #include "File/Json.h"
 #include "File/Query.h"
-#include "File/Stream.h"
+#include "File/Input/Stream.h"
 #include "ServiceID/Config.h"
 #include "ServiceID/Id.h"
 #include "Apply.h"

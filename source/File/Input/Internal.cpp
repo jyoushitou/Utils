@@ -1,4 +1,4 @@
-﻿/// @file        File/Input/Internal.cpp
+/// @file        File/Input/Internal.cpp
 /// @brief       文件读取内部工具
 /// @author      jyoushitou
 /// @date        2026-12-13

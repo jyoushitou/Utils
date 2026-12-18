@@ -38,19 +38,20 @@ Utils/
 ├─ CMakeLists.txt              # 构建脚本
 ├─ include/                    # 公开头文件（会被安装）
 │  ├─ Exit.h                   # 优雅退出：停止回调注册、控制台事件/信号、等待退出
-│  ├─ File.h                   # 文件模块总入口（包含下面八组）
+│  ├─ File.h                   # 文件模块总入口（Output / Input / Json）
 │  ├─ File/                    # 文件子模块
-│  │  ├─ Conn.h                # 文件连接/日志状态/缓冲区/日志路径
+│  │  ├─ Conn.h                # 公共日志配置与日志文件状态
 │  │  ├─ Dir.h                 # 目录工具：检查/确保存在/严格创建/可执行目录
 │  │  ├─ Query.h               # 文件查询：存在性/普通文件/文件大小
-│  │  ├─ Out.h                 # 文件输出：outFileAdd / outFileWirte
 │  │  ├─ Find.h                # 文件查找：findFile
-│  │  ├─ Stream.h              # 行游标：LineCursor（自动缓冲/强制缓冲/强制流式）
-│  │  ├─ Json.h                # JSON 读写：JsonValue / parse / stringify
-│  │  ├─ Input.h               # 文件读取总入口：readFile + Line/Cursor
-│  │  └─ Input/
-│  │     ├─ Line.h             # readAllLines / readLine / isCommentLine
-│  │     └─ Cursor.h           # readLines（游标）
+│  │  ├─ Output/               # 输出相关
+│  │  │  └─ Out.h              # 文件输出：outFileAdd / outFileWirte
+│  │  ├─ Input/                # 输入相关
+│  │  │  ├─ Stream.h           # 行游标：LineCursor（自动缓冲/强制缓冲/强制流式）
+│  │  │  ├─ Input.h            # 文件读取总入口：readFile + Line/Cursor
+│  │  │  ├─ Line.h             # readAllLines / readLine / isCommentLine
+│  │  │  └─ Cursor.h           # readLines（游标）
+│  │  └─ Json.h                # JSON 读写：JsonValue / parse / stringify
 │  ├─ Out.h                    # 输出模块总入口（包含下面几组）
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
@@ -83,21 +84,22 @@ Utils/
 ├─ source/                     # 实现（不安装）
 │  ├─ Exit.cpp                 # 优雅退出实现（含停止回调列表）
 │  ├─ File/                    # 文件模块实现
-│  │  ├─ Conn.cpp              # 公开接口：日志配置 / 日志路径
+│  │  ├─ Conn.cpp              # 公共接口：日志配置 / 日志路径
 │  │  ├─ Dir.cpp               # 目录工具实现
 │  │  ├─ Query.cpp             # 文件查询实现
-│  │  ├─ Detail.cpp            # 内部实现：日志状态、缓冲区、文件切换
-│  │  ├─ Out.cpp               # 文件输出
 │  │  ├─ Find.cpp              # 文件查找
-│  │  ├─ Stream.cpp            # 行游标实现（自动/强制缓冲/流式）
-│  │  ├─ Json.cpp              # JSON 解析与序列化
-│  │  ├─ Input/                # 文件读取实现
+│  │  ├─ Detail.cpp            # 内部实现：日志状态、缓冲区、文件切换
+│  │  ├─ Detail.h              # 文件模块内部接口（不安装）
+│  │  ├─ Output/               # 输出相关实现
+│  │  │  └─ Out.cpp            # 文件输出
+│  │  ├─ Input/                # 输入相关实现
+│  │  │  ├─ Stream.cpp         # 行游标实现（自动/强制缓冲/流式）
 │  │  │  ├─ Input.cpp          # readFile
 │  │  │  ├─ Line.cpp           # readAllLines / readLine / isCommentLine
 │  │  │  ├─ Cursor.cpp         # readLines（游标）
 │  │  │  ├─ Internal.cpp       # 读取内部工具
 │  │  │  └─ Internal.h         # 内部接口（不安装）
-│  │  └─ Detail.h              # 文件模块内部接口（不安装）
+│  │  └─ Json.cpp              # JSON 解析与序列化
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
 │  │  ├─ Color.cpp             # 控制台输出颜色实现
@@ -219,7 +221,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Dir.h`、`File/Query.h`、`File/Out.h`、`File/Find.h`、`File/Stream.h`、`File/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Dir.h`、`File/Query.h`、`File/Output/Out.h`、`File/Find.h`、`File/Input/Stream.h`、`File/Input/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -681,7 +683,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Out.h`、`include/File/Find.h`、`include/File/Stream.h`、`include/File/Json.h`、`include/File/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Output/Out.h`、`include/File/Find.h`、`include/File/Input/Stream.h`、`include/File/Json.h`、`include/File/Input/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -702,8 +704,15 @@ myapp/
 │  │  ├─ Conn.h
 │  │  ├─ Dir.h
 │  │  ├─ Query.h
-│  │  ├─ Out.h
-│  │  └─ Input.h
+│  │  ├─ Find.h
+│  │  ├─ Output/
+│  │  │  └─ Out.h
+│  │  ├─ Input/
+│  │  │  ├─ Stream.h
+│  │  │  ├─ Input.h
+│  │  │  ├─ Line.h
+│  │  │  └─ Cursor.h
+│  │  └─ Json.h
 │  ├─ Out.h
 │  ├─ Out/
 │  │  ├─ Conn.h

@@ -1,4 +1,4 @@
-﻿/// @file        Out/Log/Log.cpp
+/// @file        Out/Log/Log.cpp
 /// @brief       日志文件输出
 /// @author      jyoushitou
 /// @date        2026-12-13

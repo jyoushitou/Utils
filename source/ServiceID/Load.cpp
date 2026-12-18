@@ -10,9 +10,9 @@
 
 #include "Apply.h"
 #include "ConfigInternal.h"
-#include "File/Input.h"
+#include "File/Input/Input.h"
 #include "File/Json.h"
-#include "File/Stream.h"
+#include "File/Input/Stream.h"
 #include "ServiceID/Config.h"
 #include "StringUtils.h"
 

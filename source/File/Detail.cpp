@@ -1,4 +1,4 @@
-﻿/// @file        File/Detail.cpp
+﻿/// @file        File/Output/Detail.cpp
 /// @brief       文件模块内部实现（日志状态、缓冲、文件切换）
 /// @author      jyoushitou
 /// @date        2026-12-13

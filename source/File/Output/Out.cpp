@@ -1,4 +1,4 @@
-﻿/// @file        File/Out.cpp
+﻿/// @file        File/Output/Out.cpp
 /// @brief       文件输出
 /// @author      jyoushitou
 /// @date        2026-12-12
@@ -9,8 +9,8 @@
 #include <string>
 #include <system_error>
 
-#include "Detail.h"
-#include "File/Out.h"
+#include "../Detail.h"
+#include "File/Output/Out.h"
 
 namespace Utils::File::Out
 {

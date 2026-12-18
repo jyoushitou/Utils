@@ -82,15 +82,15 @@ endif() # 顶层专属设置结束
 # -----------------------------------------------------------------------------
 set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 IDE 分组与安装
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Exit.h # 优雅退出与停止回调注册
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File.h # 文件模块总入口（Conn / Out / Input）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File.h # 文件模块总入口（Output / Input / Json）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Dir.h # 目录工具：检查/确保存在/严格创建/可执行目录
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Query.h # 文件查询：存在性/普通文件/文件大小
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Out.h # 文件输出
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Output/Out.h # 文件输出
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Find.h # 文件查找：findFile
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Stream.h # 流式游标：LineCursor
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Stream.h # 流式游标：LineCursor
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Json.h # JSON 读写：JsonValue / parse / stringify
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input.h # 文件读取总入口（readFile + Line/Cursor）
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Input.h # 文件读取总入口（readFile + Line/Cursor）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Line.h # 按行读取：readAllLines / readLine
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Input/Cursor.h # 游标读取：readLines
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Log/LogLevel.h # 日志级别枚举
@@ -126,9 +126,9 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Dir.cpp # 目录工具实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Query.cpp # 文件查询实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.cpp # 文件模块内部实现（日志状态/缓冲区/文件切换）
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Out.cpp # 文件输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Output/Out.cpp # 文件输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Find.cpp # 文件查找实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Stream.cpp # 流式游标实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Stream.cpp # 流式游标实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Json.cpp # JSON 解析与序列化实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Input.cpp # readFile 实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Input/Line.cpp # readAllLines / readLine 实现

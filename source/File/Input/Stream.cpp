@@ -1,4 +1,4 @@
-﻿/// @file        File/Stream.cpp
+﻿/// @file        File/Input/Stream.cpp
 /// @brief       流式游标读取
 /// @author      jyoushitou
 /// @date        2026-12-14
@@ -10,11 +10,11 @@
 #include <system_error>
 #include <utility>
 
-#include "Detail.h"
+#include "../Detail.h"
 #include "File/Conn.h"
-#include "File/Input.h"
+#include "File/Input/Input.h"
 #include "File/Query.h"
-#include "File/Stream.h"
+#include "File/Input/Stream.h"
 
 namespace Utils::File::Stream
 {
