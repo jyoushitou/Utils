@@ -226,7 +226,7 @@ namespace Utils::Exit
 
             // 退出前把日志缓冲区落盘并关闭，避免最后几行丢失
             Out::Log::flushLog();
-            File::Conn::closeLog();
+            Out::Log::closeLog();
         }
 
 #ifdef _WIN32

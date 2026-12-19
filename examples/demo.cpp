@@ -181,7 +181,7 @@ int main()
     Utils::Out::Release::outMsg("当前时间(毫秒截断)：" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Truncate));
     Utils::Out::Release::outMsg("当前时间(毫秒向上)：" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Ceil));
     Utils::Out::Release::outMsg("当前日期：" + Utils::Time::getNowDay());
-    Utils::Out::Release::outMsg("日志文件：" + Utils::File::Conn::currentLogFile());
+    Utils::Out::Release::outMsg("日志文件：" + Utils::Out::Log::currentLogFile());
 
     // 15) 优雅退出：注册停止回调，触发时会先执行回调再落盘关闭日志
     Utils::Exit::registerStopCallback([]() { Utils::Out::Release::outMsg("停止回调：清理资源"); });

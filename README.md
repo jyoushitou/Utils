@@ -40,7 +40,6 @@ Utils/
 │  ├─ Exit.h                   # 优雅退出：停止回调注册、控制台事件/信号、等待退出
 │  ├─ File.h                   # 文件模块总入口（Output / Input / Json）
 │  ├─ File/                    # 文件子模块
-│  │  ├─ Conn.h                # 公共日志配置与日志文件状态
 │  │  ├─ Dir.h                 # 目录工具：检查/确保存在/严格创建/可执行目录
 │  │  ├─ Query.h               # 文件查询：存在性/普通文件/文件大小
 │  │  ├─ Find.h                # 文件查找：findFile
@@ -84,11 +83,10 @@ Utils/
 ├─ source/                     # 实现（不安装）
 │  ├─ Exit.cpp                 # 优雅退出实现（含停止回调列表）
 │  ├─ File/                    # 文件模块实现
-│  │  ├─ Conn.cpp              # 公共接口：日志配置 / 日志路径
 │  │  ├─ Dir.cpp               # 目录工具实现
 │  │  ├─ Query.cpp             # 文件查询实现
 │  │  ├─ Find.cpp              # 文件查找
-│  │  ├─ Detail.cpp            # 内部实现：日志状态、缓冲区、文件切换
+│  │  ├─ Detail.cpp            # 文件系统错误码映射
 │  │  ├─ Detail.h              # 文件模块内部接口（不安装）
 │  │  ├─ Output/               # 输出相关实现
 │  │  │  └─ Out.cpp            # 文件输出
@@ -108,6 +106,8 @@ Utils/
 │  │  ├─ OutInternal.h         # 输出模块内部接口（不安装）
 │  │  └─ Log/                  # 日志文件与字段开关实现
 │  │     ├─ Field.cpp          # 日志字段开关实现
+│  │     ├─ LogDetail.cpp      # 日志文件内部实现（状态/缓冲/文件切换）
+│  │     ├─ LogDetail.h        # 日志文件内部接口（不安装）
 │  │     └─ Log.cpp            # 日志文件输出实现
 │  ├─ ServiceID/               # 服务ID模块实现
 │  │  ├─ Id.cpp                # 编号枚举、名称转换、当前服务编号
@@ -221,7 +221,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Conn.h`、`File/Dir.h`、`File/Query.h`、`File/Output/Out.h`、`File/Find.h`、`File/Input/Stream.h`、`File/Input/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Dir.h`、`File/Query.h`、`File/Output/Out.h`、`File/Find.h`、`File/Input/Stream.h`、`File/Input/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -500,7 +500,7 @@ Utils::Out::Conn::setConsoleEnabled(false);               // 只写文件，不�
 Utils::Out::Conn::setConsoleEnabled(true);
 Utils::Out::Conn::flush();                                // 等价于 Utils::Out::Log::flushLog()
 Utils::Out::Log::flushLog();                                    // 需要「写完立刻可见」时手动落盘
-std::string logFile = Utils::File::Conn::currentLogFile(); // logs/2026-11-30-logs.txt
+std::string logFile = Utils::Out::Log::currentLogFile(); // logs/2026-11-30-logs.txt
 ```
 
 `Utils::Out::Log::outLog(msg)` 仍是「原样追加一行」（不加时间戳/前缀），需要带格式的日志用 `Out::Release::out*`。
@@ -560,8 +560,8 @@ Utils::Out::Conn::flush();                    // 等待队列排空并把日志�
 实测（本机 Release，关闭控制台）：**20000 行 22 ms，约 90 万行/秒**。
 并发压测还验证过：8 线程写 4000 行，逐行校验格式与条数（无截断、无重复、无丢失），并在写入的同时开 4 个线程读服务名/配置验证读写锁不死锁。
 
-> 日志按天分文件：`logs/YYYY-M-D-logs.txt`；`Utils::File::Conn::setLogsDir("dir")` 可改目录。
-> Release 下写文件前先把日志攒进内存缓冲区（`Utils::File::Conn::logBufferBytes`，默认 64KB；
+> 日志按天分文件：`logs/YYYY-M-D-logs.txt`；`Utils::Out::Log::setLogsDir("dir")` 可改目录。
+> Release 下写文件前先把日志攒进内存缓冲区（`Utils::Out::Log::setLogsBufferLength(64)`，默认 64KB；
 > 设为 `0` 表示每行直接写），缓冲满/满 128 行/ERROR/`flushLog()`/退出时整批落盘。
 > Debug 构建默认**不进缓冲区**：每行直写并 flush，保证崩溃/断点前最后一行一定在文件里。
 > `Utils::Exit::gracefulShutdown()` 退出前会自动 flush 并关闭日志文件。
@@ -632,7 +632,7 @@ Utils::Out::Release::outMsg("带毫秒：" +
     Utils::Out::Release::outMsg("本次处理耗时(秒)：" + std::to_string(Utils::Time::computeTime(t0)));
 
     // 5) 文件与日志
-    Utils::File::Conn::setLogsDir("logs");        // 自定义日志目录（默认即 "logs"）
+    Utils::Out::Log::setLogsDir("logs");          // 自定义日志目录（默认即 "logs"）
     Utils::File::Dir::ensureDir("logs");         // 确保目录存在（已存在也算成功）
     Utils::File::Dir::createDir("logs2");        // 严格创建（已存在返回 AlreadyExists）
     Utils::Out::Log::outLog("写入一条日志");           // 写入日志文件
@@ -683,7 +683,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Conn.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Output/Out.h`、`include/File/Find.h`、`include/File/Input/Stream.h`、`include/File/Json.h`、`include/File/Input/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Output/Out.h`、`include/File/Find.h`、`include/File/Input/Stream.h`、`include/File/Json.h`、`include/File/Input/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -701,7 +701,6 @@ myapp/
 │  ├─ Exit.h
 │  ├─ File.h
 │  ├─ File/
-│  │  ├─ Conn.h
 │  │  ├─ Dir.h
 │  │  ├─ Query.h
 │  │  ├─ Find.h
@@ -765,7 +764,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 返回码   | `Utils::ReturnCode` | 服务业务返回码枚举（`include/ReturnCode.h`）                                                                                                                                                                                          |
 | 时间     | `Utils::Time`       | 时间戳、时间差、格式化时间 / 日期                                                                                                                                                                                                     |
 | 退出     | `Utils::Exit`       | 优雅退出、停止回调注册、信号/控制台事件、退出等待                                                                                                                                                                                     |
-| 文件     | `Utils::File`       | 文件模块：`File::Conn`（日志配置/状态）、`File::Dir`（目录工具）、`File::Query`（文件查询/文件大小）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（行游标：自动/强制缓冲/流式）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode`                                   |
+| 文件     | `Utils::File`       | 文件模块：`File::Dir`（目录工具）、`File::Query`（文件查询/文件大小）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（行游标：自动/强制缓冲/流式）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode`                                   |
 | 日志文件 | `Utils::Out::Log`   | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘）                                                                                                                              |
 | 输出     | `Utils::Out`        | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush）                                                                                                          |
 | 字符串   | `Utils::String`     | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `DetectIntegerRadix`（返回进制）/ `split`                                          |

@@ -11,7 +11,6 @@
 #include <utility>
 
 #include "../Detail.h"
-#include "File/Conn.h"
 #include "File/Input/Input.h"
 #include "File/Query.h"
 #include "File/Input/Stream.h"

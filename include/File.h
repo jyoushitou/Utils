@@ -17,18 +17,15 @@ namespace Utils::File
 } // namespace Utils::File
 
 // 文件模块按输入/输出分文件夹管理：
-//   Conn     —— 公共日志配置与日志文件状态
 //   Dir      —— 目录工具：检查/确保存在/严格创建/可执行目录
 //   Query    —— 文件查询：存在性/普通文件/文件大小
 //   Find     —— 文件查找
-//   Detail   —— 日志输出内部实现（不安装）
 //   Output/：
 //     Out    —— 文件输出
 //   Input/：
 //     Stream —— 流式游标读取
 //     Input  —— 文件读取
 //   Json     —— JSON 读写与解析
-#include "File/Conn.h"
 #include "File/Dir.h"
 #include "File/Query.h"
 #include "File/Output/Out.h"

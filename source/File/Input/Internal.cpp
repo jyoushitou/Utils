@@ -9,7 +9,6 @@
 #include <utility>
 
 #include "../Detail.h"
-#include "File/Conn.h"
 #include "File/Query.h"
 #include "Internal.h"
 

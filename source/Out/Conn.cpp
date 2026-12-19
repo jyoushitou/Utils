@@ -30,7 +30,6 @@
 #endif
 
 #include "File/Output/Out.h"
-#include "File/Conn.h"
 #include "Out/Log/Log.h"
 #include "Out/Conn.h"
 #include "Out/Color.h"
@@ -354,7 +353,7 @@ namespace Utils::Out::Conn
         OutputQueue& GetOutputQueue()
         {
             static const bool fileStateReady = []() {
-                (void)Utils::File::Conn::currentLogFile();
+                (void)Utils::Out::Log::currentLogFile();
                 return true;
             }();
             (void)fileStateReady;

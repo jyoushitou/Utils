@@ -83,7 +83,6 @@ endif() # 顶层专属设置结束
 set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 IDE 分组与安装
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Exit.h # 优雅退出与停止回调注册
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File.h # 文件模块总入口（Output / Input / Json）
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Conn.h # 文件连接与日志文件状态
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Dir.h # 目录工具：检查/确保存在/严格创建/可执行目录
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Query.h # 文件查询：存在性/普通文件/文件大小
     ${CMAKE_CURRENT_SOURCE_DIR}/include/File/Output/Out.h # 文件输出
@@ -122,7 +121,6 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
 
 set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Exit.cpp # 优雅退出实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Conn.cpp # 文件连接与目录/配置接口实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Dir.cpp # 目录工具实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Query.cpp # 文件查询实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.cpp # 文件模块内部实现（日志状态/缓冲区/文件切换）
@@ -140,6 +138,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Color.cpp # 控制台输出颜色实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/Field.cpp # 日志字段开关实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.cpp # 日志文件内部实现（状态/缓冲/文件切换）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.h # 日志文件内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/Log.cpp # 日志文件输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/OutInternal.h # 输出模块内部接口（不安装）
