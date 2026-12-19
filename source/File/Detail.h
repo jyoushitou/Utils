@@ -31,7 +31,9 @@ namespace Utils::File::Conn::Detail
     void setLogBufferBytes(std::size_t bytes);
 
     /// @brief 设置按行数触发落盘的阈值
-    void setLogFlushEveryLines(std::size_t lines);
+    /// @param[in] lines 行数；0 表示关闭
+    /// @return 成功 Success
+    ReturnCode setLogFlushEveryLines(std::size_t lines);
 
     /// @brief 切换日志目录（清空状态，下次写入时按新目录重开）
     void setLogsDir(const std::string& dir);

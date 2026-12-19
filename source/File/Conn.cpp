@@ -43,8 +43,7 @@ namespace Utils::File::Conn
     /// @return     成功 Success
     Utils::ReturnCode setLogsFlushEveryLines(std::size_t lines)
     {
-        Detail::setLogFlushEveryLines(lines);
-        return Utils::ReturnCode::Success;
+        return Detail::setLogFlushEveryLines(lines);
     }
 
     /// @brief      设置自定义的日志文件目录

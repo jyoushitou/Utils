@@ -251,11 +251,13 @@ namespace Utils::File::Conn
 
         /// @brief 设置按行数触发落盘的阈值（内部）
         /// @param[in] lines 行数；0 表示关闭
-        void setLogFlushEveryLines(std::size_t lines)
+        /// @return 成功 Success
+        ReturnCode setLogFlushEveryLines(std::size_t lines)
         {
             LogState& state = GetLogState();
             std::unique_lock<std::shared_mutex> lock(state.mtx); // 与写日志线程同步
             logFlushEveryLines = lines;
+            return ReturnCode::Success;
         }
 
         /// @brief 切换日志目录（内部）
