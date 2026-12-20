@@ -46,7 +46,7 @@ namespace Utils::Out::Color
     Utils_API ConsoleColor logLevelColor(LogLevel level);
 
     /// @brief      恢复默认日志级别颜色
-    /// @details    Debug=灰、Info=默认、Warn=黄、Error=亮红
+    /// @details    Debug=默认、Info=默认、Warn=黄、Error=红
     Utils_API void resetLogLevelColors();
 
     /// @brief      开关控制台颜色

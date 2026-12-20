@@ -32,10 +32,10 @@ namespace Utils::Out::Color
         /// @brief 按日志级别取对应的原子颜色槽
         std::atomic<unsigned int>& ColorSlot(LogLevel level) noexcept
         {
-            static std::atomic<unsigned int> debug{static_cast<unsigned int>(ConsoleColor::BrightBlack)};
+            static std::atomic<unsigned int> debug{static_cast<unsigned int>(ConsoleColor::Default)};
             static std::atomic<unsigned int> info{static_cast<unsigned int>(ConsoleColor::Default)};
             static std::atomic<unsigned int> warn{static_cast<unsigned int>(ConsoleColor::Yellow)};
-            static std::atomic<unsigned int> error{static_cast<unsigned int>(ConsoleColor::BrightRed)};
+            static std::atomic<unsigned int> error{static_cast<unsigned int>(ConsoleColor::Red)};
             switch (level)
             {
             case LogLevel::Debug:
@@ -78,10 +78,10 @@ namespace Utils::Out::Color
     /// @brief      恢复默认日志级别颜色
     void resetLogLevelColors()
     {
-        setLogLevelColor(LogLevel::Debug, ConsoleColor::BrightBlack);
+        setLogLevelColor(LogLevel::Debug, ConsoleColor::Default);
         setLogLevelColor(LogLevel::Info, ConsoleColor::Default);
         setLogLevelColor(LogLevel::Warn, ConsoleColor::Yellow);
-        setLogLevelColor(LogLevel::Error, ConsoleColor::BrightRed);
+        setLogLevelColor(LogLevel::Error, ConsoleColor::Red);
     }
 
     /// @brief      开关控制台颜色
