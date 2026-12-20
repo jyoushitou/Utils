@@ -31,6 +31,7 @@
 
 #include "File/Output/Out.h"
 #include "Out/Log/Log.h"
+#include "Log/LogFormat.h"
 #include "Out/Conn.h"
 #include "Out/Color.h"
 #include "Out/Log/Field.h"
@@ -81,23 +82,6 @@ namespace Utils::Out::Conn
             return mtx;
         }
 
-        /// @brief 级别标签：统一补齐到 5 字符
-        const char* LevelTag(LogLevel level)
-        {
-            switch (level)
-            {
-            case LogLevel::Debug:
-                return "DEBUG";
-            case LogLevel::Info:
-                return "INFO ";
-            case LogLevel::Warn:
-                return "WARN ";
-            case LogLevel::Error:
-                return "ERROR";
-            }
-            return "INFO ";
-        }
-
         /// @brief 级别名称（不补空格，用于启动信息等场合）
         const char* LevelName(LogLevel level)
         {
@@ -115,16 +99,6 @@ namespace Utils::Out::Conn
             return "INFO";
         }
 
-        /// @brief 当前线程号：多线程日志里用于区分是哪个线程写的
-        unsigned long long CurrentThreadId()
-        {
-#ifdef _WIN32
-            return static_cast<unsigned long long>(GetCurrentThreadId());
-#else
-            return static_cast<unsigned long long>(std::hash<std::thread::id>{}(std::this_thread::get_id()) & 0xFFFFu);
-#endif
-        }
-
         /// @brief 控制台是否接在终端上
         bool ConsoleIsTerminal()
         {
@@ -134,42 +108,6 @@ namespace Utils::Out::Conn
             static const bool terminal = isatty(STDOUT_FILENO) != 0;
 #endif
             return terminal;
-        }
-
-        /// @brief 组装一行完整日志
-        std::string BuildLogLine(LogLevel level, const std::string& msg)
-        {
-            const unsigned int fields = static_cast<unsigned int>(logFields());
-            const auto enabled = [fields](LogField field) {
-                return (fields & static_cast<unsigned int>(field)) != 0;
-            };
-
-            std::string line;
-            if (enabled(LogField::Time))
-            {
-                line += "[" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Truncate) + "]";
-            }
-            if (enabled(LogField::Service))
-            {
-                line += "[" + ServiceID::serviceName() + "]";
-            }
-            if (enabled(LogField::Level))
-            {
-                line += std::string("[") + LevelTag(level) + "]";
-            }
-            if (enabled(LogField::Thread))
-            {
-                line += "[tid:" + std::to_string(CurrentThreadId()) + "]";
-            }
-            if (enabled(LogField::Message))
-            {
-                if (!line.empty())
-                {
-                    line.push_back(' ');
-                }
-                line += msg;
-            }
-            return line;
         }
 
         /// @brief 把整行写到控制台（调用方持锁，保证多线程不交错）
@@ -350,7 +288,7 @@ namespace Utils::Out::Conn
                 return ReturnCode::Inactive; // 低于当前级别：直接丢弃
             }
 
-            const std::string line = BuildLogLine(level, msg);
+            const std::string line = Utils::Out::Log::Detail::formatLogLine(level, msg);
             const bool toConsole = ConsoleEnabledRef().load(std::memory_order_relaxed);
             const bool wait = !QueueEnabledRef().load(std::memory_order_relaxed);
             return GetOutputQueue().Enqueue(line, level, toConsole, level == LogLevel::Error, wait);

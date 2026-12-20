@@ -140,6 +140,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/Field.cpp # 日志字段开关实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.cpp # 日志文件内部实现（状态/缓冲/文件切换）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.h # 日志文件内部接口（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogFormat.cpp # 日志行拼接实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogFormat.h # 日志行拼接内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/Log.cpp # 日志文件输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Release.cpp # 普通输出实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/OutInternal.h # 输出模块内部接口（不安装）

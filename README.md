@@ -108,6 +108,8 @@ Utils/
 │  │     ├─ Field.cpp          # 日志字段开关实现
 │  │     ├─ LogDetail.cpp      # 日志文件内部实现（状态/缓冲/文件切换）
 │  │     ├─ LogDetail.h        # 日志文件内部接口（不安装）
+│  │     ├─ LogFormat.cpp      # 日志行拼接实现
+│  │     ├─ LogFormat.h        # 日志行拼接内部接口（不安装）
 │  │     └─ Log.cpp            # 日志文件输出实现
 │  ├─ ServiceID/               # 服务ID模块实现
 │  │  ├─ Id.cpp                # 编号枚举、名称转换、当前服务编号
