@@ -125,25 +125,6 @@ namespace Utils::Out::Conn
 #endif
         }
 
-        /// @brief 生成带毫秒的时间戳（形如 2026-11-30 08:04:15.123）
-        std::string FormatTimestamp()
-        {
-            using namespace std::chrono;
-
-            const auto now = system_clock::now();
-            const std::time_t seconds = system_clock::to_time_t(now);
-            const long long millis = duration_cast<milliseconds>(now.time_since_epoch()).count() % 1000;
-
-            std::tm local{};
-            Time::PushTimeToLocal(local, seconds);
-
-            char buffer[32] = {0};
-            std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d %02d:%02d:%02d.%03d", local.tm_year + 1900,
-                          local.tm_mon + 1, local.tm_mday, local.tm_hour, local.tm_min, local.tm_sec,
-                          static_cast<int>(millis));
-            return buffer;
-        }
-
         /// @brief 控制台是否接在终端上
         bool ConsoleIsTerminal()
         {
@@ -166,7 +147,7 @@ namespace Utils::Out::Conn
             std::string line;
             if (enabled(LogField::Time))
             {
-                line += "[" + FormatTimestamp() + "]";
+                line += "[" + Utils::Time::getNowtimeMs(Utils::Time::TimeRoundMode::Truncate) + "]";
             }
             if (enabled(LogField::Service))
             {
