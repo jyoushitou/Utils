@@ -54,9 +54,9 @@ namespace Utils::Out::Conn
 
         /// @brief 当前日志级别
         /// @note 调试构建默认 Debug（调试信息直接可见），正式发布默认 Info（少打日志）
-        std::atomic<int>& LogLevelRef()
+        std::atomic<LogLevel>& LogLevelRef()
         {
-            static std::atomic<int> level{static_cast<int>(kDebugBuild ? LogLevel::Debug : LogLevel::Info)};
+            static std::atomic<LogLevel> level{kDebugBuild ? LogLevel::Debug : LogLevel::Info};
             return level;
         }
 
@@ -364,7 +364,7 @@ namespace Utils::Out::Conn
         /// @brief 统一出口：级别过滤 → 组装 → 入队
         ReturnCode Emit(LogLevel level, const std::string& msg)
         {
-            if (static_cast<int>(level) < LogLevelRef().load(std::memory_order_relaxed))
+            if (static_cast<int>(level) < static_cast<int>(LogLevelRef().load(std::memory_order_relaxed)))
             {
                 return ReturnCode::Inactive; // 低于当前级别：直接丢弃
             }
@@ -418,13 +418,13 @@ namespace Utils::Out::Conn
     /// @brief      设置日志级别
     void setLogLevel(LogLevel level)
     {
-        LogLevelRef().store(static_cast<int>(level), std::memory_order_relaxed);
+        LogLevelRef().store(level, std::memory_order_relaxed);
     }
 
     /// @brief      获取当前日志级别
     LogLevel logLevel()
     {
-        return static_cast<LogLevel>(LogLevelRef().load(std::memory_order_relaxed));
+        return LogLevelRef().load(std::memory_order_relaxed);
     }
 
 
