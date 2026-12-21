@@ -21,17 +21,15 @@ namespace Utils::ServiceID
 {
     namespace
     {
-        /// @brief 保护未知裸值名称计数器
-        std::mutex g_unknownNameMutex;
-        /// @brief 下一个未知裸值名称序号
-        int g_unknownNameCounter = 0;
-
         /// @brief 为未知裸值生成可读的服务名
+        /// @details 计数器为函数内静态变量，首次调用时线程安全初始化
         /// @return UnknownServiceName1、UnknownServiceName2……
         std::string NextUnknownServiceName()
         {
-            std::lock_guard<std::mutex> lock(g_unknownNameMutex);
-            return std::string(kUnknownServiceName) + std::to_string(++g_unknownNameCounter);
+            static std::mutex mutex;
+            static int counter = 0;
+            std::lock_guard<std::mutex> lock(mutex);
+            return std::string(kUnknownServiceName) + std::to_string(++counter);
         }
     } // namespace
 
