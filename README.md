@@ -120,6 +120,8 @@ Utils/
 │  │  ├─ Config.cpp            # 服务配置读取与解析
 │  │  ├─ Apply.cpp             # 配置应用：键值、裸值、文本行、JSON
 │  │  ├─ Apply.h               # 配置应用逻辑（内部接口，不安装）
+│  │  ├─ Parse.cpp             # 配置解析：注释剥离、内容解析、行解析
+│  │  ├─ Parse.h               # 配置解析逻辑（内部接口，不安装）
 │  │  ├─ Load.cpp              # 配置文件读取：文本 / JSON
 │  │  ├─ Load.h                # 配置文件读取（内部接口，不安装）
 │  │  ├─ ConfigInternal.h      # Finalize / Commit 内部接口（不安装）
@@ -419,7 +421,7 @@ name = User            # 服务名：日志里 [名称] 显示的就是它
 - 键名不区分大小写，且忽略空格、制表符、下划线、连字符（`Service_ID`、`service-id` 都等价于 `serviceid`）
 - `id` 别名：`id`、`serviceid`、`servicenumber`、`number`、`num`、`code`、`servicecode`
 - `name` 别名：`name`、`servicename`、`title`
-- 注释用 `#`、`;` 或 `//`；行尾注释要在 `#` 前留一个空格（`id = 11  # 用户服务`）
+- 注释用 `#`、`;`、`//` 或 `/* */`（支持跨行）；行尾注释要在 `#` 前留一个空格（`id = 11  # 用户服务`）
 - 支持 UTF-8 BOM 与 CRLF，用记事本直接保存就能用
 - 编号必须是合法整数：默认十进制，支持 `0x`/`0b`/`0o` 前缀或 `h`/`b`/`o` 后缀；写错时**保持原编号不变**，并记录失败原因
 - `Id::Null = 0` 表示无效/未指定，不能写进配置；`Id::Test = 17` 是测试服务器实例编号

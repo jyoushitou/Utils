@@ -19,7 +19,7 @@ namespace Utils::File::Input
     bool isCommentLine(const std::string& text)
     {
         return text.empty() || text[0] == '#' || text[0] == ';' ||
-               (text.size() >= 2 && text[0] == '/' && text[1] == '/');
+               (text.size() >= 2 && text[0] == '/' && (text[1] == '/' || text[1] == '*'));
     }
 
     /// @brief      读取全部行（带返回码）

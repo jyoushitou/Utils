@@ -10,6 +10,7 @@
 
 #include "Apply.h"
 #include "ConfigInternal.h"
+#include "Parse.h"
 #include "File/Input/Input.h"
 #include "File/Json.h"
 #include "File/Input/Stream.h"
@@ -24,9 +25,37 @@ namespace Utils::ServiceID
         /// @return 解析成功返回 true；失败返回 false
         bool LoadJsonServiceFile(const std::string& path, ServiceConfig& config)
         {
+            std::string raw;
+            const ReturnCode readResult = Utils::File::Input::readFile(path, raw);
+            if (readResult != ReturnCode::Success)
+            {
+                config.error =
+                    "读取文件失败: " + path + "（ReturnCode=" + std::to_string(static_cast<int>(readResult)) + "）";
+                return false;
+            }
+
+            // 去掉 C 风格注释后再按标准 JSON 解析
+            ServiceParseState commentState;
+            std::string filtered;
+            filtered.reserve(raw.size());
+            std::size_t start = 0;
+            while (start <= raw.size())
+            {
+                const std::size_t end = raw.find('\n', start);
+                const std::string line =
+                    raw.substr(start, end == std::string::npos ? std::string::npos : end - start);
+                filtered += StripConfigComments(line, commentState);
+                if (end == std::string::npos)
+                {
+                    break;
+                }
+                filtered.push_back('\n');
+                start = end + 1;
+            }
+
             Utils::File::Json::JsonValue root;
             std::string error;
-            const ReturnCode parseResult = Utils::File::Json::parseFile(path, root, &error);
+            const ReturnCode parseResult = Utils::File::Json::parse(filtered, root, &error);
             if (parseResult != ReturnCode::Success)
             {
                 config.error = "JSON 解析失败: " + path;
@@ -52,7 +81,7 @@ namespace Utils::ServiceID
         /// @return 解析成功返回 true；此时全局 serviceID 已被更新
         /// @note 支持格式：
         ///       - 文本：`id = 11`、`id: 11`、裸数字 `11`、裸名字 `User`、`name = User`、
-        ///         UTF-8 BOM、CRLF、`#`/`;`/`//` 注释、行尾 ` # 注释`
+        ///         UTF-8 BOM、CRLF、`#`/`;`/`//` 注释、`/* */` 块注释、行尾 ` # 注释`
         ///       - JSON 对象：`{"id": 11, "name": "User"}`（根节点必须是对象）
         bool LoadServiceFile(const std::string& path, ServiceConfig& config)
         {
@@ -81,24 +110,26 @@ namespace Utils::ServiceID
                     Utils::String::StripBom(line);
                 }
 
-                const std::string trimmed = Utils::String::TrimCopy(line);
                 if (!sawContent)
                 {
-                    if (trimmed.empty() || Utils::File::Input::isCommentLine(trimmed))
+                    const std::string content = StripConfigComments(line, state);
+                    if (content.empty())
                     {
-                        if (!ParseConfigLine(line, state))
-                        {
-                            break;
-                        }
                         readResult = cursor.nextLine(line);
                         continue;
                     }
-                    if (trimmed[0] == '{' || trimmed[0] == '[')
+                    if (content[0] == '{' || content[0] == '[')
                     {
                         cursor.close();
                         return LoadJsonServiceFile(path, config);
                     }
                     sawContent = true;
+                    if (!ApplyConfigContent(content, state))
+                    {
+                        break;
+                    }
+                    readResult = cursor.nextLine(line);
+                    continue;
                 }
 
                 if (!ParseConfigLine(line, state))

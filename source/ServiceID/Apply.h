@@ -24,6 +24,7 @@ namespace Utils::ServiceID
         bool hasIp = false;   ///< 是否显式解析到 IP
         int port = 0;         ///< 解析出的端口
         bool hasPort = false; ///< 是否显式解析到端口
+        bool inBlockComment = false; ///< 是否位于跨行 /* */ 块注释中
         std::string error;    ///< 解析错误；为空表示尚未出错
     };
 
@@ -33,10 +34,6 @@ namespace Utils::ServiceID
 
     /// @brief 处理没有 key 的裸值
     void ApplyBareValue(const std::string& value, ServiceParseState& state);
-
-    /// @brief 解析一行配置
-    /// @return true 继续；false 出错（state.error 已设置）
-    bool ParseConfigLine(const std::string& line, ServiceParseState& state);
 
     /// @brief 从 JSON 对象提取服务配置
     /// @return 成功返回 true；失败返回 false（state.error 已设置）

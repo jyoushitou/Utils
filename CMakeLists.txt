@@ -152,6 +152,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Config.cpp # 服务配置读取与解析实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Apply.cpp # 服务配置应用逻辑实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Apply.h # 服务配置应用逻辑（不安装）
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Parse.cpp # 服务配置解析：注释剥离/内容解析/行解析
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Parse.h # 服务配置解析逻辑（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Load.cpp # 服务配置文件读取实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/Load.h # 服务配置文件读取（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/ServiceID/ConfigInternal.h # 服务配置内部接口（不安装）

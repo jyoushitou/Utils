@@ -122,46 +122,6 @@ namespace Utils::ServiceID
             state.hasName = true;
         }
 
-        /// @brief 解析一行配置
-        /// @param[in]     line  原始行文本
-        /// @param[in,out] state 解析中间状态
-        /// @return true 继续；false 出错（state.error 已设置）
-        bool ParseConfigLine(const std::string& line, ServiceParseState& state)
-        {
-            const std::string text = Utils::String::TrimCopy(line);
-            if (Utils::File::Input::isCommentLine(text))
-            {
-                return true;
-            }
-
-            std::string key;
-            std::string value = text;
-            const std::size_t assignPos = text.find_first_of("=:");
-            if (assignPos != std::string::npos)
-            {
-                key = Utils::String::TrimCopy(text.substr(0, assignPos));
-                value = Utils::String::TrimCopy(text.substr(assignPos + 1));
-            }
-
-            // 行尾注释：`id = 11   # 用户服务` 只取 `11`
-            const std::size_t commentPos = value.find(" #");
-            if (commentPos != std::string::npos)
-            {
-                value = Utils::String::TrimCopy(value.substr(0, commentPos));
-            }
-            value = Utils::String::Unquote(value);
-
-            if (value.empty() && !key.empty())
-            {
-                return true; // 允许 `name =` 这种留空占位
-            }
-            if (key.empty())
-            {
-                ApplyBareValue(value, state);
-                return true;
-            }
-            return ApplyKeyValue(key, value, state);
-        }
 
         /// @brief 从 JSON 对象提取服务配置
         /// @param[in]     root  JSON 根节点
