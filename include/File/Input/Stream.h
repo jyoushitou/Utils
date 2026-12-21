@@ -79,25 +79,25 @@ namespace Utils::File::Stream
         /// @brief      设置缓冲模式
         /// @details    默认 Auto；更改后在下一次 open() 时生效
         /// @param[in]  mode 缓冲模式
-        Utils_API void setBufferMode(BufferMode mode) noexcept;
+        void setBufferMode(BufferMode mode) noexcept;
 
         /// @brief      获取缓冲模式
         /// @return     当前缓冲模式
-        Utils_API BufferMode bufferMode() const noexcept;
+        BufferMode bufferMode() const noexcept;
 
         /// @brief      设置 Auto 模式的缓冲阈值
         /// @details    文件大小严格大于该值时自动缓冲；初始值取创建时的默认阈值，
         ///             可用本函数针对单个游标特化覆盖
         /// @param[in]  bytes 阈值（字节）
-        Utils_API void setBufferThreshold(std::size_t bytes) noexcept;
+        void setBufferThreshold(std::size_t bytes) noexcept;
 
         /// @brief      获取 Auto 模式的缓冲阈值
         /// @return     阈值（字节）
-        Utils_API std::size_t bufferThreshold() const noexcept;
+        std::size_t bufferThreshold() const noexcept;
 
         /// @brief      当前是否以缓冲模式打开
         /// @return     缓冲模式返回 true，流式模式或未打开返回 false
-        Utils_API bool isBuffered() const noexcept;
+        bool isBuffered() const noexcept;
 
     private:
         struct Impl;

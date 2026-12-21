@@ -9,7 +9,7 @@
 #
 #  1) 本地开发（本文件位于源码仓库的 ports/jyoushitou-utils/ 下）——当前使用的方式：
 #     直接拿仓库工作区当源码，改完代码重新 install 即可，免 push、免联网、免改 SHA512。
-#     注意：改完代码必须「先 remove 再 install --no-binarycaching」，否则 vcpkg 会
+#     注意：改完代码必须「先 remove 再 install --editable」，否则 vcpkg 会
 #     认为包已装好（它只比对版本号与 ABI 哈希，不看工作区源码）。
 #
 #  2) 正式发布（把 ports/ 单独发布成 vcpkg 注册表时）：从 GitHub 的 v${VERSION}

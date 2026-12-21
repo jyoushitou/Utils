@@ -273,7 +273,8 @@ Debug / Release 也不会再出现 ABI 混用。
 # 开发方式（端口就在源码仓库里）：直接拿当前工作区当源码，改完重装即生效，免 push 免联网
 & $env:VCPKG_ROOT\vcpkg.exe install jyoushitou-utils `
     --overlay-ports=D:\WebService_Project\Common_CPP\Utils\ports `
-    --triplet x64-windows
+    --triplet x64-windows `
+    --editable
 
 # 正式方式：端口被单独发布成注册表后，从 GitHub 的 v3.0.2 标签构建
 # （需先打好 v3.0.2 标签，并把下载到的 SHA512 填进 portfile.cmake）
@@ -281,6 +282,7 @@ Debug / Release 也不会再出现 ABI 混用。
 ```
 
 - `--triplet x64-windows` 得到动态库，`--triplet x64-windows-static` 得到静态库。
+- 本地源码改动后需强制重装：先 `vcpkg remove jyoushitou-utils:<triplet>`，再执行上面的 `install`（`--editable` 跳过二进制缓存重新编译）。
 - `ports/jyoushitou-utils/portfile.cmake` 会自动判断：端口位于源码仓库内就用工作区源码，否则从
   GitHub 标签下载并校验 SHA512。
 - 首次联网构建若报 SHA512 不匹配，vcpkg 会直接打印真实哈希值，复制进 portfile 即可。
@@ -500,6 +502,7 @@ if (!cfg.fromFile)
 
 ```cpp
 Utils::Out::Debug::outDebug("调试细节，默认级别下会被直接丢弃");
+Utils::Out::Debug::outWarn("仅 Debug 级别输出的警告（黄色 WARN）"); // Info 级别返回 Inactive
 Utils::Out::Release::outMsg("普通信息");
 Utils::Out::Release::outWarn("警告");
 Utils::Out::Release::outErr("错误");                        // 立即落盘，崩溃也不丢最后一条

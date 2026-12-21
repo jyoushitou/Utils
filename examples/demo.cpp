@@ -94,6 +94,20 @@ int main()
                        " lineNumber=" + std::to_string(cursor.lineNumber()));
     cursor.close();
 
+    // 7.1) 游标缓冲模式：Enabled 强制缓冲，Disabled 强制流式
+    Utils::File::Stream::LineCursor bufferedCursor;
+    bufferedCursor.setBufferMode(Utils::File::Stream::BufferMode::Enabled);
+    const auto bufferedOpenRc = bufferedCursor.open(demoPath);
+    Utils::File::Stream::LineCursor streamingCursor;
+    streamingCursor.setBufferMode(Utils::File::Stream::BufferMode::Disabled);
+    const auto streamingOpenRc = streamingCursor.open(demoPath);
+    Utils::Out::Release::outMsg("缓冲模式：Enabled open=" + Rc(bufferedOpenRc) +
+                       " isBuffered=" + (bufferedCursor.isBuffered() ? "true" : "false") +
+                       "，Disabled open=" + Rc(streamingOpenRc) +
+                       " isBuffered=" + (streamingCursor.isBuffered() ? "true" : "false"));
+    bufferedCursor.close();
+    streamingCursor.close();
+
     // 8) 文件查找：当前目录 → 可执行目录 → 可执行目录/config
     Utils::Out::Release::outMsg("findFile：service.txt -> [" + Utils::File::Find::findFile("service.txt") +
                        "]，missing.txt -> [" + Utils::File::Find::findFile("missing.txt") + "]");
@@ -130,10 +144,16 @@ int main()
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Info);
     const auto debugRc = Utils::Out::Debug::outDebug("这条 DEBUG 默认不可见");
     Utils::Out::Release::outMsg("outDebug（Info 级别）rc=" + Rc(debugRc) + "（24=Inactive）");
+    const auto debugWarnRc = Utils::Out::Debug::outWarn("这条 Debug 级警告在 Info 级别下不可见");
+    Utils::Out::Release::outMsg("outWarn（Info 级别）rc=" + Rc(debugWarnRc) + "（24=Inactive）");
 
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Debug);
     const auto debugOnRc = Utils::Out::Debug::outDebug("切到 Debug 级别后可见");
     Utils::Out::Release::outMsg("outDebug（Debug 级别）rc=" + Rc(debugOnRc));
+    const auto debugWarnOnRc = Utils::Out::Debug::outWarn("这条 Debug 级警告在 Debug 级别下可见");
+    Utils::Out::Release::outMsg("outWarn（Debug 级别）rc=" + Rc(debugWarnOnRc));
+    const auto debugWarnAtRc = Utils::Out::Debug::outWarnAt(__FILE__, __LINE__, "带源码位置的 Debug 级警告");
+    Utils::Out::Release::outMsg("outWarnAt（Debug 级别）rc=" + Rc(debugWarnAtRc));
     Utils::Out::Conn::setLogLevel(Utils::LogLevel::Info);
 
     Utils::Out::Release::outMsg("这条是 INFO");
