@@ -1,4 +1,4 @@
-﻿/// @file        Out/Debug.cpp
+/// @file        Out/Debug/Debug.cpp
 /// @brief       调试输出
 /// @author      jyoushitou
 /// @date        2026-12-12
@@ -7,8 +7,8 @@
 #include <filesystem>
 #include <string>
 
-#include "Out/Debug.h"
-#include "OutInternal.h"
+#include "Out/Debug/Debug.h"
+#include "../OutInternal.h"
 
 namespace Utils::Out::Debug
 {

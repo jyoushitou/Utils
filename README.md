@@ -55,7 +55,9 @@ Utils/
 │  ├─ Out/                     # 输出子模块
 │  │  ├─ Conn.h                # 控制台连接/日志级别/控制台开关/落盘
 │  │  ├─ Color.h               # 控制台输出颜色：ConsoleColor / 按日志级别配色
-│  │  ├─ Debug.h               # 调试输出：outDebug / outDebugAt
+│  │  ├─ Debug/                # 调试输出
+│  │  │  ├─ Debug.h            # 调试输出：outDebug / outDebugAt
+│  │  │  └─ Warn.h             # Debug 级警告：outWarn / outWarnAt
 │  │  ├─ Release.h             # 普通输出：outMsg / outWarn / outErr / outNetMsg
 │  │  └─ Log/                  # 日志文件与字段开关
 │  │     ├─ LogLevel.h         # 日志级别枚举（Utils::LogLevel）
@@ -101,7 +103,9 @@ Utils/
 │  ├─ Out/                     # 输出模块实现
 │  │  ├─ Conn.cpp              # 日志引擎、级别/控制台开关、落盘
 │  │  ├─ Color.cpp             # 控制台输出颜色实现
-│  │  ├─ Debug.cpp             # 调试输出
+│  │  ├─ Debug/                # 调试输出实现
+│  │  │  ├─ Debug.cpp          # 调试输出
+│  │  │  └─ Warn.cpp           # Debug 级警告输出
 │  │  ├─ Release.cpp           # 普通输出
 │  │  ├─ OutInternal.h         # 输出模块内部接口（不安装）
 │  │  └─ Log/                  # 日志文件与字段开关实现
@@ -223,7 +227,7 @@ dumpbin /headers build-x64\Release\Utils.lib | findstr machine
 | 静态库           | `build/Release/Utils.lib`                                                                                                                                                                                                                                                                                        |
 | 动态库           | `build/Release/Utils.dll` + `Utils.lib`                                                                                                                                                                                                                                                                          |
 | 生成的导出宏头   | `build/include/UtilsExport.h`                                                                                                                                                                                                                                                                                    |
-| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Dir.h`、`File/Query.h`、`File/Output/Out.h`、`File/Find.h`、`File/Input/Stream.h`、`File/Input/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
+| 复制的公开头文件 | `build/include/Exit.h`、`File.h`（含 `File/Dir.h`、`File/Query.h`、`File/Output/Out.h`、`File/Find.h`、`File/Input/Stream.h`、`File/Input/Input.h`、`File/Json.h`）、`Out.h`（含 `Out/Conn.h`、`Out/Color.h`、`Out/Debug/Debug.h`、`Out/Debug/Warn.h`、`Out/Log/Log.h`、`Out/Log/Field.h`、`Out/Log/LogLevel.h`、`Out/Release.h`）、`ServiceID.h`（含 `ServiceID/Id.h`、`ServiceID/Config.h`）、`ReturnCode.h`、`StringUtils.h`、`Time/TimeUtils.h`（含 `Time/Conn.h`、`Time/ComputeTime.h`、`Time/Convert.h`、`Time/Year.h`、`Time/Month.h`、`Time/Day.h`、`Time/Hour.h`、`Time/Minute.h`、`Time/Second.h`、`Time/Millisecond.h`）、`Utils.h`（构建时自动） |
 
 > 构建完成后，`build/include/` 下即为「公开头文件 + 生成的 `UtilsExport.h`」一整套头，可直接连同库文件使用。
 
@@ -685,7 +689,7 @@ cmake --build build-x64 --config Release
 
 | 类别       | 来源                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Output/Out.h`、`include/File/Find.h`、`include/File/Input/Stream.h`、`include/File/Json.h`、`include/File/Input/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
+| 公开头文件 | `include/Exit.h`、`include/File.h`、`include/File/Dir.h`、`include/File/Query.h`、`include/File/Output/Out.h`、`include/File/Find.h`、`include/File/Input/Stream.h`、`include/File/Json.h`、`include/File/Input/Input.h`、`include/File/Input/Line.h`、`include/File/Input/Cursor.h`、`include/Out/Log/Log.h`、`include/Out/Log/Field.h`、`include/Out/Log/LogLevel.h`、`include/Out.h`、`include/Out/Conn.h`、`include/Out/Color.h`、`include/Out/Debug/Debug.h`、`include/Out/Debug/Warn.h`、`include/Out/Release.h`、`include/ServiceID.h`、`include/ServiceID/Id.h`、`include/ServiceID/Config.h`、`include/ReturnCode.h`、`include/StringUtils.h`、`include/Time/TimeUtils.h`、`include/Time/Conn.h`、`include/Time/ComputeTime.h`、`include/Time/Convert.h`、`include/Time/Year.h`、`include/Time/Month.h`、`include/Time/Day.h`、`include/Time/Hour.h`、`include/Time/Minute.h`、`include/Time/Second.h`、`include/Time/Millisecond.h`、`include/Utils.h` |
 | 导出宏头   | 构建目录 `build/include/UtilsExport.h`（或安装后的 `out/include/UtilsExport.h`）                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 库文件     | 静态库 `Utils.lib` / `libUtils.a`，或动态库 `Utils.dll` + `Utils.lib` / `libUtils.so`                                                                                                                                                                                                                                                                                                                                                                                                          |
 
@@ -717,7 +721,10 @@ myapp/
 │  ├─ Out.h
 │  ├─ Out/
 │  │  ├─ Conn.h
-│  │  ├─ Debug.h
+│  │  ├─ Color.h
+│  │  ├─ Debug/
+│  │  │  ├─ Debug.h
+│  │  │  └─ Warn.h
 │  │  ├─ Log/
 │  │  │  ├─ Field.h
 │  │  │  ├─ Log.h
@@ -768,7 +775,7 @@ g++ -std=c++17 -I include src/main.cpp -L lib -lUtils -pthread -o myapp
 | 退出     | `Utils::Exit`       | 优雅退出、停止回调注册、信号/控制台事件、退出等待                                                                                                                                                                                     |
 | 文件     | `Utils::File`       | 文件模块：`File::Dir`（目录工具）、`File::Query`（文件查询/文件大小）、`File::Out`（输出）、`File::Find`（查找）、`File::Stream`（行游标：自动/强制缓冲/流式）、`File::Input`（读取）、`File::Json`（JSON 读写）；写读接口返回 `Utils::ReturnCode`                                   |
 | 日志文件 | `Utils::Out::Log`   | `outLog` 原样追加、`flushLog` 手动落盘、`appendLogLine`（Out 引擎内部）、`flushOnCrash`（Exit 崩溃落盘）                                                                                                                              |
-| 输出     | `Utils::Out`        | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt）、`Out::Conn`（级别/控制台开关/flush）                                                                                                          |
+| 输出     | `Utils::Out`        | `Out::Release`（outMsg/outWarn/outErr/outNetMsg）、`Out::Debug`（outDebug/outDebugAt/outWarn/outWarnAt）、`Out::Conn`（级别/控制台开关/flush）                                                                                                          |
 | 字符串   | `Utils::String`     | 字符串工具：`TrimCopy` / `NormalizeKey` / `Unquote` / `StripBom` / `EqualsIgnoreCase`（返回 `ReturnCode`）/ `ParseIntStrict`（返回 `ReturnCode`）/ `DetectIntegerRadix`（返回进制）/ `split`                                          |
 
 ## 许可证

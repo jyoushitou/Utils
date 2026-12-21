@@ -1,4 +1,4 @@
-﻿/// @file        Out/Debug.h
+﻿/// @file        Out/Debug/Debug.h
 /// @brief       调试输出
 /// @author      jyoushitou
 /// @date        2026-12-12

@@ -96,7 +96,8 @@ set(UTILS_PUBLIC_HEADERS # 公开头文件列表：不参与编译，只用于 I
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out.h # 输出模块总入口（Conn / Debug / Log / Release）
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Conn.h # 控制台连接与日志级别/开关/落盘
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Color.h # 控制台输出颜色：ConsoleColor / 级别配色
-    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug.h # 调试输出
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug/Debug.h # 调试输出
+    ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Debug/Warn.h # Debug 级警告
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Log/Field.h # 日志字段开关：LogField / setLogFields
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Log/Log.h # 日志文件输出：outLog / flushLog / appendLogLine / flushOnCrash
     ${CMAKE_CURRENT_SOURCE_DIR}/include/Out/Release.h # 普通输出
@@ -136,7 +137,8 @@ set(UTILS_SOURCES # 编译源文件列表：真正参与编译的实现文件
     ${CMAKE_CURRENT_SOURCE_DIR}/source/File/Detail.h # 文件模块内部接口（不安装）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Conn.cpp # 控制台连接与日志级别/开关/落盘实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Color.cpp # 控制台输出颜色实现
-    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug.cpp # 调试输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug/Debug.cpp # 调试输出实现
+    ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Debug/Warn.cpp # Debug 级警告实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/Field.cpp # 日志字段开关实现
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.cpp # 日志文件内部实现（状态/缓冲/文件切换）
     ${CMAKE_CURRENT_SOURCE_DIR}/source/Out/Log/LogDetail.h # 日志文件内部接口（不安装）
